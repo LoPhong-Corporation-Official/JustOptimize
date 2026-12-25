@@ -58,7 +58,13 @@ struct GtkApi {
 
     // GDK
     void* (*gdk_screen_get_default)() = nullptr;
+    void* (*gdk_display_get_default)() = nullptr;
+    void* (*gdk_atom_intern)(const char*, int) = nullptr;
     void* (*gdk_pixbuf_new_from_file_at_scale)(const char*, int, int, int, void**) = nullptr;
+
+    // Clipboard
+    void* (*gtk_clipboard_get_for_display)(void*, void*) = nullptr;
+    void (*gtk_clipboard_set_text)(void*, const char*, int) = nullptr;
 
     // GTK core
     void (*gtk_init)(int*, char***) = nullptr;
@@ -69,6 +75,7 @@ struct GtkApi {
     void* (*gtk_css_provider_new)() = nullptr;
     int (*gtk_css_provider_load_from_data)(void*, const char*, long, void**) = nullptr;
     void (*gtk_style_context_add_provider_for_screen)(void*, void*, unsigned int) = nullptr;
+    void (*gtk_style_context_remove_provider_for_screen)(void*, void*) = nullptr;
     void* (*gtk_widget_get_style_context)(void*) = nullptr;
     void (*gtk_style_context_add_class)(void*, const char*) = nullptr;
     void (*gtk_style_context_remove_class)(void*, const char*) = nullptr;
@@ -231,7 +238,11 @@ struct GtkApi {
             load_sym(lib_glib, "g_free", g_free);
 
             load_sym(lib_gdk, "gdk_screen_get_default", gdk_screen_get_default);
+            load_sym(lib_gdk, "gdk_display_get_default", gdk_display_get_default);
+            load_sym(lib_gdk, "gdk_atom_intern", gdk_atom_intern);
             load_sym(lib_pixbuf, "gdk_pixbuf_new_from_file_at_scale", gdk_pixbuf_new_from_file_at_scale);
+            load_sym(lib_gtk, "gtk_clipboard_get_for_display", gtk_clipboard_get_for_display);
+            load_sym(lib_gtk, "gtk_clipboard_set_text", gtk_clipboard_set_text);
 
             load_sym(lib_gtk, "gtk_init", gtk_init);
             load_sym(lib_gtk, "gtk_main", gtk_main);
@@ -240,6 +251,7 @@ struct GtkApi {
             load_sym(lib_gtk, "gtk_css_provider_new", gtk_css_provider_new);
             load_sym(lib_gtk, "gtk_css_provider_load_from_data", gtk_css_provider_load_from_data);
             load_sym(lib_gtk, "gtk_style_context_add_provider_for_screen", gtk_style_context_add_provider_for_screen);
+            load_sym(lib_gtk, "gtk_style_context_remove_provider_for_screen", gtk_style_context_remove_provider_for_screen);
             load_sym(lib_gtk, "gtk_widget_get_style_context", gtk_widget_get_style_context);
             load_sym(lib_gtk, "gtk_style_context_add_class", gtk_style_context_add_class);
             load_sym(lib_gtk, "gtk_style_context_remove_class", gtk_style_context_remove_class);

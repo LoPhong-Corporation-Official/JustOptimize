@@ -12,6 +12,7 @@
 #include <map>
 #include <pwd.h>
 #include <set>
+#include <signal.h>
 #include <sstream>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
@@ -1033,6 +1034,204 @@ bool open_in_file_manager(const fs::path& path) {
         ::_exit(127);
     }
     return pid > 0;
+}
+
+std::vector<ProcessInfo> get_top_memory_processes(std::size_t max_count) {
+    std::vector<ProcessInfo> procs;
+    std::error_code ec;
+    const uid_t my_uid = ::getuid();
+    const int my_pid = ::getpid();
+
+    for (const auto& entry : fs::directory_iterator("/proc", fs::directory_options::skip_permission_denied, ec)) {
+        if (ec) break;
+        const std::string fname = entry.path().filename().string();
+        if (fname.empty() || !std::all_of(fname.begin(), fname.end(), [](unsigned char c) {
+                return std::isdigit(c) != 0;
+            })) {
+            continue;
+        }
+        int pid = std::atoi(fname.c_str());
+        if (pid <= 1 || pid == my_pid) continue;
+
+        std::ifstream st_file(entry.path() / "status");
+        if (!st_file) continue;
+
+        ProcessInfo p;
+        p.pid = pid;
+        std::string line;
+        while (std::getline(st_file, line)) {
+            if (line.starts_with("Name:\t")) {
+                p.name = line.substr(6);
+            } else if (line.starts_with("VmRSS:")) {
+                std::istringstream iss(line.substr(6));
+                std::uint64_t kb = 0;
+                if (iss >> kb) p.rss_bytes = kb * 1024ULL;
+            } else if (line.starts_with("Uid:")) {
+                std::istringstream iss(line.substr(4));
+                uid_t ruid = 0;
+                if (iss >> ruid) p.owned_by_me = (ruid == my_uid);
+            }
+        }
+        if (p.rss_bytes > 0 && !p.name.empty() && p.owned_by_me) {
+            procs.push_back(std::move(p));
+        }
+    }
+
+    std::sort(procs.begin(), procs.end(), [](const ProcessInfo& a, const ProcessInfo& b) {
+        return a.rss_bytes > b.rss_bytes;
+    });
+    if (procs.size() > max_count) procs.resize(max_count);
+    return procs;
+}
+
+bool terminate_user_process(int pid, std::string& err_out) {
+    if (pid <= 1 || pid == ::getpid()) {
+        err_out = "Không thể đóng tiến trình hệ thống hoặc chính ứng dụng này.";
+        return false;
+    }
+    if (::kill(pid, SIGTERM) == 0) {
+        return true;
+    }
+    err_out = "Không thể gửi tín hiệu SIGTERM tới PID " + std::to_string(pid) + ".";
+    return false;
+}
+
+std::vector<StartupApp> get_startup_apps() {
+    std::vector<StartupApp> apps;
+    fs::path dir = get_home_dir() / ".config/autostart";
+    std::error_code ec;
+    if (!fs::is_directory(dir, ec) || ec) return apps;
+
+    for (const auto& entry : fs::directory_iterator(dir, fs::directory_options::skip_permission_denied, ec)) {
+        if (ec) break;
+        if (entry.path().extension() != ".desktop") continue;
+
+        StartupApp app;
+        app.desktop_path = entry.path();
+        app.name = entry.path().stem().string();
+        app.enabled = true;
+
+        std::ifstream in(entry.path());
+        std::string line;
+        while (std::getline(in, line)) {
+            if (line.starts_with("Name=")) {
+                app.name = line.substr(5);
+            } else if (line.starts_with("Exec=")) {
+                app.exec = line.substr(5);
+            } else if (line == "Hidden=true" || line == "X-GNOME-Autostart-enabled=false") {
+                app.enabled = false;
+            }
+        }
+        apps.push_back(std::move(app));
+    }
+
+    std::sort(apps.begin(), apps.end(), [](const StartupApp& a, const StartupApp& b) {
+        return to_lower(a.name) < to_lower(b.name);
+    });
+    return apps;
+}
+
+bool set_startup_app_enabled(const fs::path& desktop_path, bool enabled, std::string& err_out) {
+    std::ifstream in(desktop_path);
+    if (!in) {
+        err_out = "Không thể đọc tệp " + desktop_path.string();
+        return false;
+    }
+    std::vector<std::string> lines;
+    std::string line;
+    bool has_hidden = false;
+    bool has_gnome = false;
+    while (std::getline(in, line)) {
+        if (line.starts_with("Hidden=")) {
+            lines.push_back(enabled ? "Hidden=false" : "Hidden=true");
+            has_hidden = true;
+        } else if (line.starts_with("X-GNOME-Autostart-enabled=")) {
+            lines.push_back(enabled ? "X-GNOME-Autostart-enabled=true" : "X-GNOME-Autostart-enabled=false");
+            has_gnome = true;
+        } else {
+            lines.push_back(line);
+        }
+    }
+    in.close();
+
+    if (!has_hidden) lines.push_back(enabled ? "Hidden=false" : "Hidden=true");
+    if (!has_gnome) lines.push_back(enabled ? "X-GNOME-Autostart-enabled=true" : "X-GNOME-Autostart-enabled=false");
+
+    std::ofstream out(desktop_path, std::ios::trunc);
+    if (!out) {
+        err_out = "Không thể ghi tệp " + desktop_path.string();
+        return false;
+    }
+    for (const auto& l : lines) {
+        out << l << "\n";
+    }
+    return true;
+}
+
+std::uint64_t repair_orphaned_trashinfo() {
+    fs::path trash = get_home_dir() / ".local/share/Trash";
+    fs::path files_dir = trash / "files";
+    fs::path info_dir = trash / "info";
+    std::error_code ec;
+    if (!fs::is_directory(info_dir, ec) || ec) return 0;
+
+    std::uint64_t removed = 0;
+    for (const auto& entry : fs::directory_iterator(info_dir, fs::directory_options::skip_permission_denied, ec)) {
+        if (ec) break;
+        if (entry.path().extension() != ".trashinfo") continue;
+        std::string stem = entry.path().stem().string();
+        fs::path data_path = files_dir / stem;
+        std::error_code st_ec;
+        if (!fs::exists(data_path, st_ec) && !st_ec) {
+            if (fs::remove(entry.path(), st_ec) && !st_ec) {
+                ++removed;
+            }
+        }
+    }
+    return removed;
+}
+
+bool rebuild_font_cache(std::string& msg_out) {
+    int rc = spawn_command_wait({"fc-cache", "-f"});
+    if (rc == 0) {
+        msg_out = "Đã làm mới bộ nhớ đệm font (fc-cache -f) thành công.";
+        return true;
+    }
+    msg_out = "Không chạy được fc-cache (mã lỗi " + std::to_string(rc) + ").";
+    return false;
+}
+
+HealthScore compute_health_score(const DiskUsage& disk, const SystemInfo& sys, std::uint64_t reclaimable_bytes) {
+    int score = 100;
+    if (disk.used_ratio > 0.90) score -= 35;
+    else if (disk.used_ratio > 0.80) score -= 22;
+    else if (disk.used_ratio > 0.65) score -= 10;
+
+    if (sys.ram_used_ratio > 0.90) score -= 25;
+    else if (sys.ram_used_ratio > 0.78) score -= 14;
+    else if (sys.ram_used_ratio > 0.65) score -= 6;
+
+    if (sys.swap_used_ratio > 0.50) score -= 10;
+
+    const std::uint64_t one_gb = 1024ULL * 1024 * 1024;
+    if (reclaimable_bytes > 2 * one_gb) score -= 20;
+    else if (reclaimable_bytes > one_gb / 2) score -= 12;
+    else if (reclaimable_bytes > 100ULL * 1024 * 1024) score -= 5;
+
+    score = std::clamp(score, 0, 100);
+    HealthScore h;
+    h.score = score;
+    if (score >= 85) {
+        h.status_text = "Rất tốt";
+        h.detail_text = "Hệ thống hoạt động mượt mà, dung lượng ổn định.";
+    } else if (score >= 65) {
+        h.status_text = "Ổn định";
+        h.detail_text = "Có thể dọn dẹp nhẹ hoặc đóng bớt tiến trình tốn RAM.";
+    } else {
+        h.status_text = "Cần tối ưu";
+        h.detail_text = "Ổ đĩa hoặc RAM đang cao — nên dọn dẹp và tối ưu ngay.";
+    }
+    return h;
 }
 
 } // namespace cleanup

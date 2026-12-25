@@ -69,6 +69,26 @@ struct DuplicateGroup {
     std::vector<std::filesystem::path> files; // [0] = original kept by default
 };
 
+struct ProcessInfo {
+    int pid = 0;
+    std::string name;
+    std::uint64_t rss_bytes = 0;
+    bool owned_by_me = false;
+};
+
+struct StartupApp {
+    std::string name;
+    std::string exec;
+    std::filesystem::path desktop_path;
+    bool enabled = true;
+};
+
+struct HealthScore {
+    int score = 100; // 0-100
+    std::string status_text;
+    std::string detail_text;
+};
+
 struct CleanResult {
     std::uint64_t files_removed = 0;
     std::uint64_t dirs_removed = 0;
@@ -122,5 +142,15 @@ std::vector<FolderUsage> analyze_home_folders(
 
 bool move_to_trash(const std::filesystem::path& path, std::string& err_out);
 bool open_in_file_manager(const std::filesystem::path& path);
+
+std::vector<ProcessInfo> get_top_memory_processes(std::size_t max_count = 10);
+bool terminate_user_process(int pid, std::string& err_out);
+
+std::vector<StartupApp> get_startup_apps();
+bool set_startup_app_enabled(const std::filesystem::path& desktop_path, bool enabled, std::string& err_out);
+
+std::uint64_t repair_orphaned_trashinfo();
+bool rebuild_font_cache(std::string& msg_out);
+HealthScore compute_health_score(const DiskUsage& disk, const SystemInfo& sys, std::uint64_t reclaimable_bytes);
 
 } // namespace cleanup
