@@ -65,6 +65,32 @@ std::string svg_for_category(const std::string& id) {
     return "folder.svg";
 }
 
+std::string localized_cat_name(const CleanupCategory& cat, bool is_vi) {
+    if (is_vi) return cat.name;
+    if (cat.id == "trash") return "Trash";
+    if (cat.id == "thumbnails") return "Thumbnails Cache";
+    if (cat.id == "browsers") return "Browser Cache";
+    if (cat.id == "dev_caches") return "Developer Tool Caches";
+    if (cat.id == "flatpak_cache") return "Flatpak App Caches";
+    if (cat.id == "app_cache") return "Other App Caches (~/.cache)";
+    if (cat.id == "tmp_files") return "Temporary Files (/tmp)";
+    if (cat.id == "crash_reports") return "Crash Reports (/var/crash)";
+    return cat.name;
+}
+
+std::string localized_cat_desc(const CleanupCategory& cat, bool is_vi) {
+    if (is_vi) return cat.description;
+    if (cat.id == "trash") return "Permanently remove files in Trash (~/.local/share/Trash).";
+    if (cat.id == "thumbnails") return "Preview thumbnail cache (~/.cache/thumbnails). Safe to remove.";
+    if (cat.id == "browsers") return "Firefox, Chrome, Chromium, Brave, Edge... (keeps logins).";
+    if (cat.id == "dev_caches") return "pip, yarn, pnpm, npm, ccache, go-build, cargo, gradle caches...";
+    if (cat.id == "flatpak_cache") return "Cache directories for Flatpak apps (~/.var/app/*/cache).";
+    if (cat.id == "app_cache") return "Other caches in ~/.cache (skips fontconfig, dconf, ibus...).";
+    if (cat.id == "tmp_files") return "Regular files in /tmp owned by you and older than threshold.";
+    if (cat.id == "crash_reports") return "Your crash report files in /var/crash.";
+    return cat.description;
+}
+
 const char* kDarkCss = R"CSS(
 window, .app-bg {
     background-color: #0c0d10;
@@ -541,7 +567,7 @@ void MainWindow::copy_to_clipboard(const std::string& text, const std::string& l
         void* cb = gtk_.gtk_clipboard_get_for_display(display, atom);
         if (cb) {
             gtk_.gtk_clipboard_set_text(cb, text.c_str(), -1);
-            std::string msg = "Đã sao chép lệnh: " + label;
+            std::string msg = std::string(tr("Đã sao chép lệnh: ", "Copied command: ")) + label;
             gtk_.gtk_label_set_text(opt_status_label_, msg.c_str());
             append_log(msg);
         }
@@ -583,7 +609,7 @@ int MainWindow::run(int argc, char** argv) {
     update_sysinfo_card();
     update_summary();
     update_health_card();
-    append_log("Sẵn sàng. Đã nạp " + std::to_string(categories_.size()) + " hạng mục.");
+    append_log(std::string(tr("Sẵn sàng. Đã nạp ", "Ready. Loaded ")) + std::to_string(categories_.size()) + tr(" hạng mục.", " categories."));
 
     gtk_.gtk_widget_show_all(window_);
     gtk_.gtk_widget_set_sensitive(cancel_btn_, 0);
@@ -738,7 +764,7 @@ void* MainWindow::build_cleanup_tab() {
     void* disk_title = gtk_.gtk_label_new(tr("Ổ ĐĨA ($HOME)", "DISK ($HOME)"));
     gtk_.gtk_label_set_xalign(disk_title, 0.0f);
     gtk_.add_class(disk_title, "metric-title");
-    disk_stats_label_ = gtk_.gtk_label_new("Đang đọc...");
+    disk_stats_label_ = gtk_.gtk_label_new(tr("Đang đọc...", "Reading..."));
     gtk_.gtk_label_set_xalign(disk_stats_label_, 0.0f);
     gtk_.add_class(disk_stats_label_, "metric-value-warn");
     disk_bar_ = gtk_.gtk_progress_bar_new();
@@ -758,7 +784,7 @@ void* MainWindow::build_cleanup_tab() {
     reclaim_value_label_ = gtk_.gtk_label_new("0 B");
     gtk_.gtk_label_set_xalign(reclaim_value_label_, 0.0f);
     gtk_.add_class(reclaim_value_label_, "metric-value");
-    reclaim_sub_label_ = gtk_.gtk_label_new("0 tệp đã chọn");
+    reclaim_sub_label_ = gtk_.gtk_label_new(tr("0 tệp đã chọn", "0 files selected"));
     gtk_.gtk_label_set_xalign(reclaim_sub_label_, 0.0f);
     gtk_.add_class(reclaim_sub_label_, "muted");
     gtk_.gtk_box_pack_start(reclaim_card, reclaim_title, 0, 0, 0);
@@ -776,7 +802,7 @@ void* MainWindow::build_cleanup_tab() {
     health_value_label_ = gtk_.gtk_label_new("—/100");
     gtk_.gtk_label_set_xalign(health_value_label_, 0.0f);
     gtk_.add_class(health_value_label_, "metric-value-violet");
-    health_sub_label_ = gtk_.gtk_label_new("Đang đánh giá...");
+    health_sub_label_ = gtk_.gtk_label_new(tr("Đang đánh giá...", "Calculating..."));
     gtk_.gtk_label_set_xalign(health_sub_label_, 0.0f);
     gtk_.add_class(health_sub_label_, "muted");
     gtk_.gtk_box_pack_start(health_card, h_title, 0, 0, 0);
@@ -995,7 +1021,7 @@ void* MainWindow::build_large_files_tab() {
 
     void* path_col = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 2);
     gtk_.gtk_widget_set_hexpand(path_col, 1);
-    void* title = gtk_.gtk_label_new("THƯ MỤC QUÉT TỆP LỚN");
+    void* title = gtk_.gtk_label_new(tr("THƯ MỤC QUÉT TỆP LỚN", "LARGE FILES SCAN FOLDER"));
     gtk_.gtk_label_set_xalign(title, 0.0f);
     gtk_.add_class(title, "metric-title");
     large_path_label_ = gtk_.gtk_label_new(large_scan_root_.string().c_str());
@@ -1006,7 +1032,7 @@ void* MainWindow::build_large_files_tab() {
     gtk_.gtk_box_pack_start(path_col, large_path_label_, 0, 0, 0);
     gtk_.gtk_box_pack_start(card, path_col, 1, 1, 0);
 
-    void* browse_btn = gtk_.gtk_button_new_with_label("Chọn...");
+    void* browse_btn = gtk_.gtk_button_new_with_label(tr("Chọn...", "Browse..."));
     gtk_.connect(browse_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_large_browse_clicked), this);
     gtk_.gtk_box_pack_start(card, browse_btn, 0, 0, 0);
 
@@ -1018,7 +1044,7 @@ void* MainWindow::build_large_files_tab() {
     gtk_.gtk_combo_box_set_active(large_threshold_combo_, 1);
     gtk_.gtk_box_pack_start(card, large_threshold_combo_, 0, 0, 0);
 
-    large_scan_btn_ = gtk_.gtk_button_new_with_label("Quét");
+    large_scan_btn_ = gtk_.gtk_button_new_with_label(tr("Quét", "Scan"));
     gtk_.add_class(large_scan_btn_, "primary-btn");
     gtk_.connect(large_scan_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_large_scan_clicked), this);
     gtk_.gtk_box_pack_start(card, large_scan_btn_, 0, 0, 0);
@@ -1032,7 +1058,7 @@ void* MainWindow::build_large_files_tab() {
     gtk_.gtk_container_add(scroll, large_list_box_);
     gtk_.gtk_box_pack_start(root, scroll, 1, 1, 0);
 
-    large_status_label_ = gtk_.gtk_label_new("Nhấn \"Quét\" để tìm các tệp chiếm nhiều dung lượng nhất.");
+    large_status_label_ = gtk_.gtk_label_new(tr("Nhấn \"Quét\" để tìm các tệp chiếm nhiều dung lượng nhất.", "Click \"Scan\" to find the largest files."));
     gtk_.gtk_label_set_xalign(large_status_label_, 0.0f);
     gtk_.add_class(large_status_label_, "muted");
     large_progress_bar_ = gtk_.gtk_progress_bar_new();
@@ -1040,10 +1066,10 @@ void* MainWindow::build_large_files_tab() {
     gtk_.gtk_box_pack_start(root, large_progress_bar_, 0, 0, 0);
 
     void* action_row = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 8);
-    large_trash_btn_ = gtk_.gtk_button_new_with_label("Bỏ vào Thùng rác");
+    large_trash_btn_ = gtk_.gtk_button_new_with_label(tr("Bỏ vào Thùng rác", "Move to Trash"));
     gtk_.add_class(large_trash_btn_, "danger-btn");
     gtk_.connect(large_trash_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_large_trash_clicked), this);
-    large_delete_btn_ = gtk_.gtk_button_new_with_label("Xóa vĩnh viễn");
+    large_delete_btn_ = gtk_.gtk_button_new_with_label(tr("Xóa vĩnh viễn", "Delete Permanently"));
     gtk_.add_class(large_delete_btn_, "red-btn");
     gtk_.connect(large_delete_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_large_delete_clicked), this);
     gtk_.gtk_box_pack_end(action_row, large_delete_btn_, 0, 0, 0);
@@ -1065,7 +1091,7 @@ void* MainWindow::build_duplicates_tab() {
 
     void* path_col = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 2);
     gtk_.gtk_widget_set_hexpand(path_col, 1);
-    void* title = gtk_.gtk_label_new("TÌM TỆP TRÙNG LẶP (SO SÁNH TỪNG BYTE)");
+    void* title = gtk_.gtk_label_new(tr("TÌM TỆP TRÙNG LẶP (SO SÁNH TỪNG BYTE)", "DUPLICATE FINDER (BYTE-EXACT)"));
     gtk_.gtk_label_set_xalign(title, 0.0f);
     gtk_.add_class(title, "metric-title");
     dup_path_label_ = gtk_.gtk_label_new(dup_scan_root_.string().c_str());
@@ -1076,7 +1102,7 @@ void* MainWindow::build_duplicates_tab() {
     gtk_.gtk_box_pack_start(path_col, dup_path_label_, 0, 0, 0);
     gtk_.gtk_box_pack_start(card, path_col, 1, 1, 0);
 
-    void* browse_btn = gtk_.gtk_button_new_with_label("Chọn...");
+    void* browse_btn = gtk_.gtk_button_new_with_label(tr("Chọn...", "Browse..."));
     gtk_.connect(browse_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_dup_browse_clicked), this);
     gtk_.gtk_box_pack_start(card, browse_btn, 0, 0, 0);
 
@@ -1088,7 +1114,7 @@ void* MainWindow::build_duplicates_tab() {
     gtk_.gtk_combo_box_set_active(dup_min_combo_, 1);
     gtk_.gtk_box_pack_start(card, dup_min_combo_, 0, 0, 0);
 
-    dup_scan_btn_ = gtk_.gtk_button_new_with_label("Tìm");
+    dup_scan_btn_ = gtk_.gtk_button_new_with_label(tr("Tìm", "Find"));
     gtk_.add_class(dup_scan_btn_, "primary-btn");
     gtk_.connect(dup_scan_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_dup_scan_clicked), this);
     gtk_.gtk_box_pack_start(card, dup_scan_btn_, 0, 0, 0);
@@ -1102,7 +1128,7 @@ void* MainWindow::build_duplicates_tab() {
     gtk_.gtk_container_add(scroll, dup_list_box_);
     gtk_.gtk_box_pack_start(root, scroll, 1, 1, 0);
 
-    dup_status_label_ = gtk_.gtk_label_new("Mỗi nhóm giữ lại bản đầu tiên và tự chọn các bản sao trùng lặp.");
+    dup_status_label_ = gtk_.gtk_label_new(tr("Mỗi nhóm giữ lại bản đầu tiên và tự chọn các bản sao trùng lặp.", "Each group keeps the first copy and selects duplicates automatically."));
     gtk_.gtk_label_set_xalign(dup_status_label_, 0.0f);
     gtk_.add_class(dup_status_label_, "muted");
     dup_progress_bar_ = gtk_.gtk_progress_bar_new();
@@ -1110,7 +1136,7 @@ void* MainWindow::build_duplicates_tab() {
     gtk_.gtk_box_pack_start(root, dup_progress_bar_, 0, 0, 0);
 
     void* action_row = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 8);
-    dup_trash_btn_ = gtk_.gtk_button_new_with_label("Bỏ bản trùng vào Thùng rác");
+    dup_trash_btn_ = gtk_.gtk_button_new_with_label(tr("Bỏ bản trùng vào Thùng rác", "Move Duplicates to Trash"));
     gtk_.add_class(dup_trash_btn_, "danger-btn");
     gtk_.connect(dup_trash_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_dup_trash_clicked), this);
     gtk_.gtk_box_pack_end(action_row, dup_trash_btn_, 0, 0, 0);
@@ -1130,9 +1156,9 @@ void* MainWindow::build_sysinfo_tab() {
     gtk_.add_class(info_card, "kpi-card-cyan");
 
     void* info_hdr = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 8);
-    void* info_title = gtk_.gtk_label_new("THÔNG TIN HỆ THỐNG");
+    void* info_title = gtk_.gtk_label_new(tr("THÔNG TIN HỆ THỐNG", "SYSTEM INFORMATION"));
     gtk_.add_class(info_title, "metric-title");
-    void* refresh_btn = gtk_.gtk_button_new_with_label("Làm mới");
+    void* refresh_btn = gtk_.gtk_button_new_with_label(tr("Làm mới", "Refresh"));
     gtk_.add_class(refresh_btn, "ghost-btn");
     gtk_.connect(refresh_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_refresh_sysinfo_clicked), this);
     gtk_.gtk_box_pack_start(info_hdr, info_title, 0, 0, 0);
@@ -1154,7 +1180,7 @@ void* MainWindow::build_sysinfo_tab() {
         return r;
     };
 
-    gtk_.gtk_box_pack_start(info_card, make_kv_row("Hệ điều hành:", sys_os_label_), 0, 0, 0);
+    gtk_.gtk_box_pack_start(info_card, make_kv_row(tr("Hệ điều hành:", "OS:"), sys_os_label_), 0, 0, 0);
     gtk_.gtk_box_pack_start(info_card, make_kv_row("Kernel:", sys_kernel_label_), 0, 0, 0);
     gtk_.gtk_box_pack_start(info_card, make_kv_row("CPU:", sys_cpu_label_), 0, 0, 0);
     gtk_.gtk_box_pack_start(info_card, make_kv_row("Uptime:", sys_uptime_label_), 0, 0, 0);
@@ -1183,9 +1209,9 @@ void* MainWindow::build_sysinfo_tab() {
     gtk_.gtk_box_pack_start(root, info_card, 0, 0, 0);
 
     void* fld_hdr = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 8);
-    void* fld_title = gtk_.gtk_label_new("Top thư mục chiếm dụng ($HOME)");
+    void* fld_title = gtk_.gtk_label_new(tr("Top thư mục chiếm dụng ($HOME)", "Top Space-Using Folders ($HOME)"));
     gtk_.add_class(fld_title, "section-title");
-    analyze_btn_ = gtk_.gtk_button_new_with_label("Phân tích ngay");
+    analyze_btn_ = gtk_.gtk_button_new_with_label(tr("Phân tích ngay", "Analyze Now"));
     gtk_.add_class(analyze_btn_, "primary-btn");
     gtk_.connect(analyze_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_analyze_home_clicked), this);
     gtk_.gtk_box_pack_start(fld_hdr, fld_title, 0, 0, 0);
@@ -1200,7 +1226,7 @@ void* MainWindow::build_sysinfo_tab() {
     gtk_.gtk_container_add(scroll, folder_list_box_);
     gtk_.gtk_box_pack_start(root, scroll, 1, 1, 0);
 
-    folder_status_label_ = gtk_.gtk_label_new("Nhấn \"Phân tích ngay\" để đo dung lượng thư mục trong $HOME.");
+    folder_status_label_ = gtk_.gtk_label_new(tr("Nhấn \"Phân tích ngay\" để đo dung lượng thư mục trong $HOME.", "Click \"Analyze Now\" to measure folder sizes in $HOME."));
     gtk_.gtk_label_set_xalign(folder_status_label_, 0.0f);
     gtk_.add_class(folder_status_label_, "muted");
     folder_progress_bar_ = gtk_.gtk_progress_bar_new();
@@ -1486,16 +1512,16 @@ void MainWindow::rebuild_category_rows() {
         void* text_col = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 1);
         gtk_.gtk_widget_set_hexpand(text_col, 1);
         void* title_row = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 7);
-        void* name_lbl = gtk_.gtk_label_new(cat.name.c_str());
+        void* name_lbl = gtk_.gtk_label_new(localized_cat_name(cat, is_vi_).c_str());
         gtk_.gtk_label_set_xalign(name_lbl, 0.0f);
         gtk_.add_class(name_lbl, "cat-name");
         gtk_.gtk_box_pack_start(title_row, name_lbl, 0, 0, 0);
         if (cat.risky) {
-            void* badge = gtk_.gtk_label_new("Xóa vĩnh viễn");
+            void* badge = gtk_.gtk_label_new(tr("Xóa vĩnh viễn", "Permanent"));
             gtk_.add_class(badge, "badge-risky");
             gtk_.gtk_box_pack_start(title_row, badge, 0, 0, 0);
         }
-        void* desc_lbl = gtk_.gtk_label_new(cat.description.c_str());
+        void* desc_lbl = gtk_.gtk_label_new(localized_cat_desc(cat, is_vi_).c_str());
         gtk_.gtk_label_set_xalign(desc_lbl, 0.0f);
         gtk_.gtk_label_set_ellipsize(desc_lbl, 3);
         gtk_.add_class(desc_lbl, "cat-desc");
@@ -1509,7 +1535,7 @@ void MainWindow::rebuild_category_rows() {
         void* size_lbl = gtk_.gtk_label_new(cat.scanned ? format_bytes(cat.bytes).c_str() : "—");
         gtk_.gtk_label_set_xalign(size_lbl, 1.0f);
         gtk_.add_class(size_lbl, "cat-size");
-        std::string cnt_str = cat.scanned ? (std::to_string(cat.file_count) + " tệp") : "Chưa quét";
+        std::string cnt_str = cat.scanned ? (std::to_string(cat.file_count) + tr(" tệp", " files")) : tr("Chưa quét", "Not scanned");
         void* count_lbl = gtk_.gtk_label_new(cnt_str.c_str());
         gtk_.gtk_label_set_xalign(count_lbl, 1.0f);
         gtk_.add_class(count_lbl, "cat-count");
@@ -1528,7 +1554,7 @@ void MainWindow::rebuild_process_rows() {
     clear_listbox(proc_list_box_);
     proc_ctxs_.clear();
     if (top_procs_.empty()) {
-        void* empty = gtk_.gtk_label_new("Không có dữ liệu tiến trình.");
+        void* empty = gtk_.gtk_label_new(tr("Không có dữ liệu tiến trình.", "No process data available."));
         gtk_.gtk_widget_set_margin_top(empty, 20);
         gtk_.gtk_widget_set_margin_bottom(empty, 20);
         gtk_.add_class(empty, "muted");
@@ -1562,7 +1588,7 @@ void MainWindow::rebuild_process_rows() {
         gtk_.gtk_box_pack_start(hbox, sz, 0, 0, 0);
 
         auto ctx = std::make_unique<ProcActionCtx>(ProcActionCtx{this, p.pid, p.name});
-        void* kill_btn = gtk_.gtk_button_new_with_label("Đóng");
+        void* kill_btn = gtk_.gtk_button_new_with_label(tr("Đóng", "End"));
         gtk_.add_class(kill_btn, "red-btn");
         gtk_.connect(kill_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_kill_proc_clicked), ctx.get());
         proc_ctxs_.push_back(std::move(ctx));
@@ -1577,7 +1603,7 @@ void MainWindow::rebuild_startup_rows() {
     clear_listbox(startup_list_box_);
     startup_ctxs_.clear();
     if (startup_apps_.empty()) {
-        void* empty = gtk_.gtk_label_new("Không có ứng dụng khởi động trong ~/.config/autostart.");
+        void* empty = gtk_.gtk_label_new(tr("Không có ứng dụng khởi động trong ~/.config/autostart.", "No startup entries in ~/.config/autostart."));
         gtk_.gtk_widget_set_margin_top(empty, 20);
         gtk_.gtk_widget_set_margin_bottom(empty, 20);
         gtk_.gtk_label_set_line_wrap(empty, 1);
@@ -1609,7 +1635,7 @@ void MainWindow::rebuild_startup_rows() {
         gtk_.gtk_box_pack_start(hbox, col, 1, 1, 0);
 
         auto ctx = std::make_unique<StartupActionCtx>(StartupActionCtx{this, app.desktop_path, !app.enabled, app.name});
-        void* btn = gtk_.gtk_button_new_with_label(app.enabled ? "Tắt" : "Bật");
+        void* btn = gtk_.gtk_button_new_with_label(app.enabled ? tr("Tắt", "Disable") : tr("Bật", "Enable"));
         gtk_.add_class(btn, app.enabled ? "ghost-btn" : "danger-btn");
         gtk_.connect(btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_toggle_startup_clicked), ctx.get());
         startup_ctxs_.push_back(std::move(ctx));
@@ -1625,7 +1651,7 @@ void MainWindow::rebuild_large_rows() {
     large_rows_.clear();
     large_ctxs_.clear();
     if (large_files_.empty()) {
-        void* empty = gtk_.gtk_label_new("Không tìm thấy tệp nào vượt ngưỡng kích thước đã chọn.");
+        void* empty = gtk_.gtk_label_new(tr("Không tìm thấy tệp nào vượt ngưỡng kích thước đã chọn.", "No files found above the selected threshold."));
         gtk_.gtk_widget_set_margin_top(empty, 24);
         gtk_.gtk_widget_set_margin_bottom(empty, 24);
         gtk_.add_class(empty, "muted");
@@ -1673,7 +1699,7 @@ void MainWindow::rebuild_large_rows() {
         gtk_.gtk_box_pack_start(hbox, rcol, 0, 0, 0);
 
         auto ctx = std::make_unique<PathButtonCtx>(PathButtonCtx{entry.path});
-        void* open_btn = gtk_.gtk_button_new_with_label("Mở");
+        void* open_btn = gtk_.gtk_button_new_with_label(tr("Mở", "Open"));
         gtk_.add_class(open_btn, "ghost-btn");
         gtk_.gtk_widget_set_valign(open_btn, gtkdyn::GTK_ALIGN_CENTER);
         gtk_.connect(open_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_open_path_clicked), ctx.get());
@@ -1691,7 +1717,7 @@ void MainWindow::rebuild_duplicate_rows() {
     dup_rows_.clear();
     dup_ctxs_.clear();
     if (dup_groups_.empty()) {
-        void* empty = gtk_.gtk_label_new("Không tìm thấy tệp trùng lặp nào trong thư mục này.");
+        void* empty = gtk_.gtk_label_new(tr("Không tìm thấy tệp trùng lặp nào trong thư mục này.", "No duplicate files found in this folder."));
         gtk_.gtk_widget_set_margin_top(empty, 24);
         gtk_.gtk_widget_set_margin_bottom(empty, 24);
         gtk_.add_class(empty, "muted");
@@ -1706,8 +1732,8 @@ void MainWindow::rebuild_duplicate_rows() {
         void* hdr = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 8);
         gtk_.add_class(hdr, "dup-header");
         std::ostringstream oss;
-        oss << "Nhóm #" << (g + 1) << " — " << grp.files.size() << " bản × "
-            << format_bytes(grp.file_size) << " (lãng phí " << format_bytes(wasted) << ")";
+        oss << tr("Nhóm #", "Group #") << (g + 1) << " — " << grp.files.size() << tr(" bản × ", " copies × ")
+            << format_bytes(grp.file_size) << tr(" (lãng phí ", " (wasted ") << format_bytes(wasted) << ")";
         void* hlbl = gtk_.gtk_label_new(oss.str().c_str());
         gtk_.gtk_label_set_xalign(hlbl, 0.0f);
         gtk_.add_class(hlbl, "dup-header-label");
@@ -1734,13 +1760,13 @@ void MainWindow::rebuild_duplicate_rows() {
             gtk_.gtk_box_pack_start(hbox, path_lbl, 1, 1, 0);
 
             if (i == 0) {
-                void* badge = gtk_.gtk_label_new("Giữ lại");
+                void* badge = gtk_.gtk_label_new(tr("Giữ lại", "Keep"));
                 gtk_.add_class(badge, "badge-keep");
                 gtk_.gtk_box_pack_start(hbox, badge, 0, 0, 0);
             }
 
             auto ctx = std::make_unique<PathButtonCtx>(PathButtonCtx{path});
-            void* open_btn = gtk_.gtk_button_new_with_label("Mở");
+            void* open_btn = gtk_.gtk_button_new_with_label(tr("Mở", "Open"));
             gtk_.add_class(open_btn, "ghost-btn");
             gtk_.connect(open_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_open_path_clicked), ctx.get());
             gtk_.gtk_box_pack_start(hbox, open_btn, 0, 0, 0);
@@ -1785,7 +1811,7 @@ void MainWindow::rebuild_folder_rows() {
         gtk_.gtk_box_pack_start(hbox, sz_lbl, 0, 0, 0);
 
         auto ctx = std::make_unique<PathButtonCtx>(PathButtonCtx{item.path});
-        void* open_btn = gtk_.gtk_button_new_with_label("Mở");
+        void* open_btn = gtk_.gtk_button_new_with_label(tr("Mở", "Open"));
         gtk_.add_class(open_btn, "ghost-btn");
         gtk_.connect(open_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_open_path_clicked), ctx.get());
         gtk_.gtk_box_pack_start(hbox, open_btn, 0, 0, 0);
@@ -1801,7 +1827,7 @@ void MainWindow::update_disk_card() {
     if (info.total_bytes == 0) info = get_disk_usage("/");
     std::ostringstream oss;
     oss << format_bytes(info.used_bytes) << " / " << format_bytes(info.total_bytes)
-        << " (trống " << format_bytes(info.free_bytes) << ")";
+        << tr(" (trống ", " (free ") << format_bytes(info.free_bytes) << ")";
     gtk_.gtk_label_set_text(disk_stats_label_, oss.str().c_str());
     gtk_.gtk_progress_bar_set_fraction(disk_bar_, info.used_ratio);
     if (info.used_ratio >= 0.85) gtk_.add_class(disk_bar_, "disk-bar-high");
@@ -1815,7 +1841,9 @@ void MainWindow::update_health_card() {
     for (const auto& c : categories_) reclaim += c.bytes;
     auto h = compute_health_score(disk, sys, reclaim);
     gtk_.gtk_label_set_text(health_value_label_, (std::to_string(h.score) + "/100").c_str());
-    gtk_.gtk_label_set_text(health_sub_label_, h.status_text.c_str());
+    gtk_.gtk_label_set_text(health_sub_label_,
+        is_vi_ ? h.status_text.c_str()
+               : (h.score >= 85 ? "Excellent" : (h.score >= 65 ? "Good" : "Needs Care")));
 }
 
 void MainWindow::update_sysinfo_card() {
@@ -1828,7 +1856,7 @@ void MainWindow::update_sysinfo_card() {
     gtk_.gtk_progress_bar_set_fraction(sys_ram_bar_, s.ram_used_ratio);
     gtk_.gtk_label_set_text(sys_swap_label_, (s.swap_total_bytes > 0
         ? "Swap: " + format_bytes(s.swap_used_bytes) + " / " + format_bytes(s.swap_total_bytes)
-        : "Swap: Không sử dụng").c_str());
+        : tr("Swap: Không sử dụng", "Swap: Unused")).c_str());
     gtk_.gtk_progress_bar_set_fraction(sys_swap_bar_, s.swap_used_ratio);
 }
 
@@ -1838,10 +1866,10 @@ void MainWindow::update_category_labels() {
         auto& rw = rows_[i];
         if (cat.scanned) {
             gtk_.gtk_label_set_text(rw.size_label, format_bytes(cat.bytes).c_str());
-            gtk_.gtk_label_set_text(rw.count_label, (std::to_string(cat.file_count) + " tệp").c_str());
+            gtk_.gtk_label_set_text(rw.count_label, (std::to_string(cat.file_count) + tr(" tệp", " files")).c_str());
         } else {
             gtk_.gtk_label_set_text(rw.size_label, "—");
-            gtk_.gtk_label_set_text(rw.count_label, "Chưa quét");
+            gtk_.gtk_label_set_text(rw.count_label, tr("Chưa quét", "Not scanned"));
         }
     }
 }
@@ -1855,7 +1883,7 @@ void MainWindow::update_summary() {
         }
     }
     gtk_.gtk_label_set_text(reclaim_value_label_, format_bytes(total_bytes).c_str());
-    gtk_.gtk_label_set_text(reclaim_sub_label_, (std::to_string(total_files) + " tệp đã chọn").c_str());
+    gtk_.gtk_label_set_text(reclaim_sub_label_, (std::to_string(total_files) + tr(" tệp đã chọn", " files selected")).c_str());
 }
 
 void MainWindow::append_log(const std::string& line) {
@@ -1921,7 +1949,7 @@ bool MainWindow::confirm_dialog(const std::string& title, const std::string& bod
 bool MainWindow::pick_folder_dialog(const std::string& title, fs::path& out) {
     void* dlg = gtk_.gtk_file_chooser_dialog_new(
         title.c_str(), window_, gtkdyn::GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER,
-        "Hủy", gtkdyn::GTK_RESPONSE_CANCEL, "Chọn thư mục", gtkdyn::GTK_RESPONSE_ACCEPT, nullptr);
+        tr("Hủy", "Cancel"), gtkdyn::GTK_RESPONSE_CANCEL, tr("Chọn thư mục", "Select Folder"), gtkdyn::GTK_RESPONSE_ACCEPT, nullptr);
     bool ok = false;
     if (gtk_.gtk_dialog_run(dlg) == gtkdyn::GTK_RESPONSE_ACCEPT) {
         if (char* p = gtk_.gtk_file_chooser_get_filename(dlg)) {
@@ -1940,7 +1968,7 @@ void MainWindow::start_scan() {
     cancel_flag_.store(false);
     set_busy(true);
     gtk_.gtk_progress_bar_set_fraction(progress_bar_, 0.0);
-    append_log("Bắt đầu quét...");
+    append_log(tr("Bắt đầu quét...", "Starting scan..."));
     worker_ = std::thread([this]() {
         scan_categories(categories_,
             [this](double frac, const std::string& status) {
@@ -1973,14 +2001,16 @@ void MainWindow::start_clean() {
         }
     }
     if (sel_files == 0) {
-        show_message(gtkdyn::GTK_MESSAGE_INFO, "Không có tệp nào để dọn dẹp",
-            "Hãy quét hệ thống và chọn ít nhất một hạng mục có dữ liệu.");
+        show_message(gtkdyn::GTK_MESSAGE_INFO, tr("Không có tệp nào để dọn dẹp", "Nothing to Clean"),
+            tr("Hãy quét hệ thống và chọn ít nhất một hạng mục có dữ liệu.", "Scan first and select at least one category with files."));
         return;
     }
     const bool dry_run = gtk_.gtk_toggle_button_get_active(dry_run_check_) != 0;
-    if (!dry_run && !confirm_dialog("Xác nhận xóa tệp thật?",
-            "Bạn sắp XÓA VĨNH VIỄN " + std::to_string(sel_files) + " tệp (" + format_bytes(sel_bytes) + ").\n\nHành động này không thể hoàn tác.")) {
-        append_log("Đã hủy dọn dẹp.");
+    if (!dry_run && !confirm_dialog(tr("Xác nhận xóa tệp thật?", "Confirm Permanent Delete?"),
+            is_vi_
+                ? ("Bạn sắp XÓA VĨNH VIỄN " + std::to_string(sel_files) + " tệp (" + format_bytes(sel_bytes) + ").\n\nHành động này không thể hoàn tác.")
+                : ("You are about to PERMANENTLY DELETE " + std::to_string(sel_files) + " files (" + format_bytes(sel_bytes) + ").\n\nThis cannot be undone."))) {
+        append_log(tr("Đã hủy dọn dẹp.", "Cleanup cancelled."));
         return;
     }
     if (worker_.joinable()) worker_.join();
@@ -2005,9 +2035,15 @@ void MainWindow::start_clean() {
             update_health_card();
             set_busy(false);
             std::ostringstream msg;
-            if (res.dry_run) msg << "Sẽ giải phóng: " << format_bytes(res.bytes_freed) << " (" << res.files_removed << " tệp).\nBỏ chọn \"Xem trước\" nếu muốn xóa thật.";
-            else msg << "Đã giải phóng: " << format_bytes(res.bytes_freed) << "\nTệp đã xóa: " << res.files_removed << "\nThư mục trống: " << res.dirs_removed << "\nLỗi bỏ qua: " << res.errors;
-            show_message(gtkdyn::GTK_MESSAGE_INFO, res.dry_run ? "Kết quả xem trước" : "Dọn dẹp hoàn tất", msg.str());
+            if (res.dry_run) {
+                if (is_vi_) msg << "Sẽ giải phóng: " << format_bytes(res.bytes_freed) << " (" << res.files_removed << " tệp).\nBỏ chọn \"Xem trước\" nếu muốn xóa thật.";
+                else msg << "Would free: " << format_bytes(res.bytes_freed) << " (" << res.files_removed << " files).\nUncheck \"Dry Run\" to delete for real.";
+            } else {
+                if (is_vi_) msg << "Đã giải phóng: " << format_bytes(res.bytes_freed) << "\nTệp đã xóa: " << res.files_removed << "\nThư mục trống: " << res.dirs_removed << "\nLỗi bỏ qua: " << res.errors;
+                else msg << "Freed: " << format_bytes(res.bytes_freed) << "\nFiles removed: " << res.files_removed << "\nEmpty dirs: " << res.dirs_removed << "\nErrors skipped: " << res.errors;
+            }
+            show_message(gtkdyn::GTK_MESSAGE_INFO,
+                res.dry_run ? tr("Kết quả xem trước", "Preview Result") : tr("Dọn dẹp hoàn tất", "Cleanup Complete"), msg.str());
         });
     });
 }
@@ -2089,12 +2125,17 @@ void MainWindow::handle_file_action(std::vector<FileCheckRow>& rows, bool to_tra
         if (gtk_.gtk_toggle_button_get_active(r.check)) { targets.push_back(r); total_bytes += r.bytes; }
     }
     if (targets.empty()) {
-        show_message(gtkdyn::GTK_MESSAGE_INFO, "Chưa chọn tệp", "Hãy tick chọn ít nhất một tệp trước khi thực hiện.");
+        show_message(gtkdyn::GTK_MESSAGE_INFO, tr("Chưa chọn tệp", "No Files Selected"),
+            tr("Hãy tick chọn ít nhất một tệp trước khi thực hiện.", "Please select at least one file first."));
         return;
     }
-    if (!confirm_dialog(to_trash ? "Xác nhận chuyển vào Thùng rác" : "Xác nhận xóa vĩnh viễn",
-            (to_trash ? "Chuyển " : "XÓA VĨNH VIỄN ") + std::to_string(targets.size()) + " " + kind_label +
-            " (" + format_bytes(total_bytes) + ")" + (to_trash ? " vào Thùng rác?" : "?\nHành động này KHÔNG thể hoàn tác."))) return;
+    if (!confirm_dialog(
+            to_trash ? tr("Xác nhận chuyển vào Thùng rác", "Move to Trash?") : tr("Xác nhận xóa vĩnh viễn", "Delete Permanently?"),
+            is_vi_
+                ? ((to_trash ? "Chuyển " : "XÓA VĨNH VIỄN ") + std::to_string(targets.size()) + " " + kind_label +
+                   " (" + format_bytes(total_bytes) + ")" + (to_trash ? " vào Thùng rác?" : "?\nHành động này KHÔNG thể hoàn tác."))
+                : ((to_trash ? "Move " : "PERMANENTLY DELETE ") + std::to_string(targets.size()) + " " + kind_label +
+                   " (" + format_bytes(total_bytes) + ")" + (to_trash ? " to Trash?" : "?\nThis action CANNOT be undone.")))) return;
 
     std::uint64_t ok_count = 0, fail_count = 0, freed = 0;
     for (const auto& t : targets) {
@@ -2102,8 +2143,9 @@ void MainWindow::handle_file_action(std::vector<FileCheckRow>& rows, bool to_tra
         bool ok = to_trash ? move_to_trash(t.path, err) : [&]() { std::error_code ec; return fs::remove(t.path, ec) && !ec; }();
         if (ok) { ++ok_count; freed += t.bytes; } else { ++fail_count; }
     }
-    std::string msg = std::string(to_trash ? "Đã chuyển vào Thùng rác: " : "Đã xóa: ") + std::to_string(ok_count) + " tệp (" + format_bytes(freed) + ")";
-    if (fail_count > 0) msg += " | Lỗi: " + std::to_string(fail_count);
+    std::string msg = std::string(to_trash ? tr("Đã chuyển vào Thùng rác: ", "Moved to Trash: ") : tr("Đã xóa: ", "Deleted: "))
+        + std::to_string(ok_count) + tr(" tệp (", " files (") + format_bytes(freed) + ")";
+    if (fail_count > 0) msg += std::string(tr(" | Lỗi: ", " | Failed: ")) + std::to_string(fail_count);
     gtk_.gtk_label_set_text(status_lbl, msg.c_str());
     append_log(msg);
     update_disk_card();
@@ -2114,20 +2156,20 @@ void MainWindow::handle_file_action(std::vector<FileCheckRow>& rows, bool to_tra
 void MainWindow::add_custom_folder() {
     if (busy_.load()) return;
     fs::path p;
-    if (pick_folder_dialog("Chọn thư mục cần quét tệp tạm", p)) {
+    if (pick_folder_dialog(tr("Chọn thư mục cần quét tệp tạm", "Select folder to scan for temp files"), p)) {
         for (std::size_t i = 0; i < rows_.size() && i < categories_.size(); ++i)
             categories_[i].default_selected = gtk_.gtk_toggle_button_get_active(rows_[i].check) != 0;
         categories_.push_back(create_custom_temp_category(p));
         rebuild_category_rows();
-        append_log("Đã thêm thư mục tùy chỉnh: " + p.string());
+        append_log(std::string(tr("Đã thêm thư mục tùy chỉnh: ", "Added custom folder: ")) + p.string());
         switch_page("cleanup");
         start_scan();
     }
 }
 
 void MainWindow::export_log_report() {
-    void* dlg = gtk_.gtk_file_chooser_dialog_new("Xuất báo cáo nhật ký", window_, gtkdyn::GTK_FILE_CHOOSER_ACTION_SAVE,
-        "Hủy", gtkdyn::GTK_RESPONSE_CANCEL, "Lưu", gtkdyn::GTK_RESPONSE_ACCEPT, nullptr);
+    void* dlg = gtk_.gtk_file_chooser_dialog_new(tr("Xuất báo cáo nhật ký", "Export Log Report"), window_, gtkdyn::GTK_FILE_CHOOSER_ACTION_SAVE,
+        tr("Hủy", "Cancel"), gtkdyn::GTK_RESPONSE_CANCEL, tr("Lưu", "Save"), gtkdyn::GTK_RESPONSE_ACCEPT, nullptr);
     gtk_.gtk_file_chooser_set_current_name(dlg, "justoptimize-report.txt");
     gtk_.gtk_file_chooser_set_do_overwrite_confirmation(dlg, 1);
     if (gtk_.gtk_dialog_run(dlg) == gtkdyn::GTK_RESPONSE_ACCEPT) {
@@ -2181,21 +2223,25 @@ void MainWindow::on_opt_font_clicked(void*, void* data) {
 void MainWindow::on_opt_trashinfo_clicked(void*, void* data) {
     auto* self = static_cast<MainWindow*>(data);
     auto n = repair_orphaned_trashinfo();
-    std::string msg = "Đã dọn " + std::to_string(n) + " tệp .trashinfo mồ côi.";
+    std::string msg = self->is_vi_
+        ? ("Đã dọn " + std::to_string(n) + " tệp .trashinfo mồ côi.")
+        : ("Cleaned " + std::to_string(n) + " orphaned .trashinfo file(s).");
     self->gtk_.gtk_label_set_text(self->opt_status_label_, msg.c_str());
     self->append_log(msg);
 }
 void MainWindow::on_kill_proc_clicked(void*, void* data) {
     auto* c = static_cast<ProcActionCtx*>(data);
     if (!c || !c->self) return;
-    if (c->self->confirm_dialog("Đóng tiến trình?", "Gửi tín hiệu SIGTERM để đóng \"" + c->name + "\" (PID " + std::to_string(c->pid) + ")?")) {
+    if (c->self->confirm_dialog(
+            c->self->tr("Đóng tiến trình?", "End Process?"),
+            std::string(c->self->tr("Gửi tín hiệu SIGTERM để đóng \"", "Send SIGTERM to close \"")) + c->name + "\" (PID " + std::to_string(c->pid) + ")?")) {
         std::string err;
         if (terminate_user_process(c->pid, err)) {
             c->self->gtk_.gtk_label_set_text(c->self->opt_status_label_, ("Đã gửi yêu cầu đóng PID " + std::to_string(c->pid) + ".").c_str());
             c->self->refresh_optimize_tab();
             c->self->update_health_card();
         } else {
-            c->self->show_message(gtkdyn::GTK_MESSAGE_ERROR, "Không thể đóng tiến trình", err);
+            c->self->show_message(gtkdyn::GTK_MESSAGE_ERROR, c->self->tr("Không thể đóng tiến trình", "Failed to end process"), err);
         }
     }
 }
@@ -2204,12 +2250,12 @@ void MainWindow::on_toggle_startup_clicked(void*, void* data) {
     if (!c || !c->self) return;
     std::string err;
     if (set_startup_app_enabled(c->desktop_path, c->target_enabled, err)) {
-        std::string msg = (c->target_enabled ? "Đã bật khởi động: " : "Đã tắt khởi động: ") + c->name;
+        std::string msg = std::string(c->target_enabled ? c->self->tr("Đã bật khởi động: ", "Enabled startup: ") : c->self->tr("Đã tắt khởi động: ", "Disabled startup: ")) + c->name;
         c->self->gtk_.gtk_label_set_text(c->self->opt_status_label_, msg.c_str());
         c->self->append_log(msg);
         c->self->refresh_optimize_tab();
     } else {
-        c->self->show_message(gtkdyn::GTK_MESSAGE_ERROR, "Lỗi cập nhật", err);
+        c->self->show_message(gtkdyn::GTK_MESSAGE_ERROR, c->self->tr("Lỗi cập nhật", "Update failed"), err);
     }
 }
 void MainWindow::on_copy_cmd_clicked(void*, void* data) {
@@ -2223,8 +2269,8 @@ void MainWindow::on_large_browse_clicked(void*, void* data) {
     if (s->pick_folder_dialog("Chọn thư mục quét tệp lớn", p)) { s->large_scan_root_ = p; s->gtk_.gtk_label_set_text(s->large_path_label_, p.string().c_str()); }
 }
 void MainWindow::on_large_scan_clicked(void*, void* data) { static_cast<MainWindow*>(data)->start_large_scan(); }
-void MainWindow::on_large_trash_clicked(void*, void* data) { auto* s = static_cast<MainWindow*>(data); s->handle_file_action(s->large_rows_, true, "tệp lớn", s->large_status_label_, [s]() { s->start_large_scan(); }); }
-void MainWindow::on_large_delete_clicked(void*, void* data) { auto* s = static_cast<MainWindow*>(data); s->handle_file_action(s->large_rows_, false, "tệp lớn", s->large_status_label_, [s]() { s->start_large_scan(); }); }
+void MainWindow::on_large_trash_clicked(void*, void* data) { auto* s = static_cast<MainWindow*>(data); s->handle_file_action(s->large_rows_, true, s->tr("tệp lớn", "large file(s)"), s->large_status_label_, [s]() { s->start_large_scan(); }); }
+void MainWindow::on_large_delete_clicked(void*, void* data) { auto* s = static_cast<MainWindow*>(data); s->handle_file_action(s->large_rows_, false, s->tr("tệp lớn", "large file(s)"), s->large_status_label_, [s]() { s->start_large_scan(); }); }
 
 void MainWindow::on_dup_browse_clicked(void*, void* data) {
     auto* s = static_cast<MainWindow*>(data);
@@ -2232,7 +2278,7 @@ void MainWindow::on_dup_browse_clicked(void*, void* data) {
     if (s->pick_folder_dialog("Chọn thư mục tìm trùng lặp", p)) { s->dup_scan_root_ = p; s->gtk_.gtk_label_set_text(s->dup_path_label_, p.string().c_str()); }
 }
 void MainWindow::on_dup_scan_clicked(void*, void* data) { static_cast<MainWindow*>(data)->start_duplicate_scan(); }
-void MainWindow::on_dup_trash_clicked(void*, void* data) { auto* s = static_cast<MainWindow*>(data); s->handle_file_action(s->dup_rows_, true, "bản sao trùng lặp", s->dup_status_label_, [s]() { s->start_duplicate_scan(); }); }
+void MainWindow::on_dup_trash_clicked(void*, void* data) { auto* s = static_cast<MainWindow*>(data); s->handle_file_action(s->dup_rows_, true, s->tr("bản sao trùng lặp", "duplicate copy(ies)"), s->dup_status_label_, [s]() { s->start_duplicate_scan(); }); }
 
 void MainWindow::on_analyze_home_clicked(void*, void* data) { static_cast<MainWindow*>(data)->start_home_analyze(); }
 void MainWindow::on_refresh_sysinfo_clicked(void*, void* data) { static_cast<MainWindow*>(data)->update_sysinfo_card(); }
