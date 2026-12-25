@@ -1,35 +1,32 @@
-# Linux Cleanup Tool v2.0
+# JustOptimize
 
-Bộ công cụ dọn dẹp, tối ưu và phân tích hệ thống Linux viết bằng **C++20** với giao diện **GTK3 native** (nạp động qua `dlopen`, không cần cài thêm gói `-dev`), sử dụng **bộ icon SVG tùy chỉnh**, **chuyển đổi theme Dark/Light trực tiếp**, và **animation mượt mà**.
+**JustOptimize** là bộ công cụ dọn dẹp, tối ưu và phân tích hệ thống Linux viết bằng **C++20** với giao diện **GTK3 native** (nạp động qua `dlopen`, không cần cài thêm gói `-dev`), phong cách **tối công nghiệp (Industrial Dark)** kèm chế độ **Light**, bộ icon SVG tùy chỉnh và chuyển trang mượt mà.
 
 ## Tính năng chính
 
-### 1. Dọn dẹp hệ thống
-- 3 thẻ KPI trực quan: **Ổ đĩa ($HOME)**, **Sẽ giải phóng**, và **Điểm sức khỏe hệ thống (0–100)**.
-- Hạng mục an toàn: Thùng rác, Thumbnails, Cache trình duyệt, Cache công cụ lập trình, Cache Flatpak, Cache ứng dụng khác (`~/.cache`), `/tmp` của bạn (>24h), Báo cáo lỗi (`/var/crash`), và **Thư mục tùy chỉnh**.
-- Mặc định bật **Xem trước (Dry Run)**, có nút **Hủy** tác vụ và **Xuất .txt**.
+- **Dọn dẹp hệ thống**: 3 thẻ KPI (`Ổ đĩa`, `Sẽ giải phóng`, `Điểm sức khỏe /100`), dọn Thùng rác, Thumbnails, Cache trình duyệt, Cache công cụ lập trình, Cache Flatpak, Cache ứng dụng khác, `/tmp` của bạn (>24h), Báo cáo lỗi (`/var/crash`) và **Thư mục tùy chỉnh**. Mặc định bật **Dry Run**, có nút **Hủy** và **Xuất `.txt`**.
+- **Tối ưu hệ thống**: Làm mới Font Cache (`fc-cache -f`), sửa `.trashinfo` mồ côi, **Top 10 tiến trình tốn RAM nhất** kèm nút **Đóng** (`SIGTERM`), **Quản lý ứng dụng khởi động** (`~/.config/autostart`), và **Copy 1 chạm** các lệnh `sudo` nâng cao (`drop_caches`, `journalctl --vacuum-time=7d`, `fstrim -av`).
+- **Tệp dung lượng lớn**: Quét `$HOME` hoặc thư mục bất kỳ (`≥ 10/50/100/500 MB`), đưa vào Thùng rác (`gio trash`) hoặc xóa vĩnh viễn.
+- **Trùng lặp tệp**: Nhóm theo kích thước → băm mẫu 64 KB → so sánh từng byte chính xác, tự giữ lại bản gốc đầu tiên.
+- **Hệ thống & Phân tích**: OS, Hostname, Kernel, CPU, Uptime, RAM/Swap, và Top thư mục chiếm dụng trong `$HOME`.
+- **Giới thiệu (About)**: Thông tin phiên bản, công nghệ và giấy phép **GNU GPL-3.0**.
 
-### 2. Tối ưu hệ thống (`Tối ưu`)
-- **Làm mới Font Cache** (`fc-cache -f`) và **Sửa tệp `.trashinfo` mồ côi** trong Thùng rác.
-- **Top 10 tiến trình tốn RAM nhất** của bạn kèm nút **Đóng** an toàn (`SIGTERM` có xác nhận).
-- **Quản lý ứng dụng khởi động cùng hệ thống** (`~/.config/autostart/*.desktop`) — bật/tắt nhanh.
-- **Lệnh tối ưu nâng cao (Copy 1 chạm)**: xả page cache RAM, dọn log `journalctl`, và `fstrim -av`.
+## Cài đặt
 
-### 3. Tệp dung lượng lớn
-- Quét `$HOME` hoặc thư mục bất kỳ (`≥ 10/50/100/500 MB`), bỏ vào Thùng rác (`gio trash`) hoặc xóa vĩnh viễn.
+### Cách 1: Script cài đặt (`install.sh`)
+```bash
+./install.sh                # Cài cho user hiện tại (~/.local), không cần sudo
+./install.sh --uninstall    # Gỡ cài đặt
+sudo ./install.sh --system  # Cài toàn hệ thống (/usr/local)
+```
 
-### 4. Trùng lặp tệp
-- Thuật toán 2 bước + **so sánh từng byte chính xác**, tự gắn nhãn **Giữ lại** cho bản đầu tiên.
+### Cách 2: Gói `.deb` (Ubuntu / Debian)
+```bash
+./packaging/build-deb.sh
+sudo dpkg -i dist/justoptimize_2.0.0_amd64.deb
+```
 
-### 5. Hệ thống & Phân tích
-- Thông tin OS, Hostname, Kernel, CPU, Uptime, thanh RAM/Swap, và **Top thư mục chiếm dụng trong `$HOME`**.
-
-### 6. Giao diện kép Dark / Light & Giới thiệu
-- Chuyển đổi trực tiếp giữa **Obsidian Dark** và **Frost Light** ngay trên thanh bên (không cần khởi động lại).
-- Trang **Giới thiệu (About)** kèm thông tin giấy phép **GNU GPL-3.0**.
-
-## Cách build & chạy
-
+### Build & chạy trực tiếp
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j

@@ -49,223 +49,229 @@ std::string svg_for_category(const std::string& id) {
 
 const char* kDarkCss = R"CSS(
 window, .app-bg {
-    background-color: #0b0e14;
-    color: #e8eef7;
+    background-color: #0c0d10;
+    color: #dfe4ec;
     font-family: "Inter", "Ubuntu", "Noto Sans", sans-serif;
 }
 
 headerbar {
-    background: #101520;
-    border-bottom: 1px solid #1e273a;
-    color: #e8eef7;
+    background: #12151a;
+    border-bottom: 1px solid #262c36;
+    color: #e6ebf2;
     padding: 3px 10px;
     min-height: 44px;
 }
 
-headerbar .title { font-weight: 700; font-size: 13.5px; color: #f8fafc; }
-headerbar .subtitle { font-size: 10.5px; color: #7e8da8; }
+headerbar .title { font-weight: 800; font-size: 13.5px; color: #f3f5f8; letter-spacing: 0.4px; }
+headerbar .subtitle { font-size: 10px; color: #7e8794; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
 
 headerbar button.titlebutton {
     background: transparent;
-    border: none;
-    border-radius: 999px;
+    border: 1px solid transparent;
+    border-radius: 4px;
     padding: 4px;
     min-width: 24px;
     min-height: 24px;
-    color: #cbd5e1;
+    color: #b5becb;
     box-shadow: none;
-    transition: all 150ms ease;
+    transition: all 140ms ease;
 }
-headerbar button.titlebutton:hover { background: #222d42; }
-headerbar button.titlebutton.close:hover { background: #ef4444; color: #ffffff; }
+headerbar button.titlebutton:hover { background: #232833; border-color: #353d4b; }
+headerbar button.titlebutton.close:hover { background: #dc2626; border-color: #ef4444; color: #ffffff; }
 
 .sidebar {
-    background-color: #0e131d;
-    border-right: 1px solid #1b2333;
+    background-color: #101217;
+    border-right: 1px solid #232933;
     padding: 10px 8px;
 }
 
 .brand-box {
     padding: 6px 8px 12px 8px;
-    border-bottom: 1px solid #1a2232;
+    border-bottom: 1px solid #222730;
     margin-bottom: 6px;
 }
-.brand-name { font-size: 13px; font-weight: 800; color: #f8fafc; }
-.brand-ver { font-size: 10px; color: #10b981; font-weight: 700; }
+.brand-name { font-size: 13px; font-weight: 800; color: #f3f5f8; letter-spacing: 0.3px; }
+.brand-ver { font-size: 9.5px; color: #f59e0b; font-weight: 700; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
 
 button.nav-btn {
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 10px;
-    padding: 8px 10px;
-    color: #8f9fba;
+    border-left: 2px solid transparent;
+    border-radius: 5px;
+    padding: 7px 10px;
+    color: #8b95a5;
     font-weight: 600;
     font-size: 12px;
     box-shadow: none;
     text-shadow: none;
-    transition: all 190ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: all 160ms ease;
 }
-button.nav-btn:hover { background: #171f2f; color: #f1f5f9; }
+button.nav-btn:hover { background: #181c23; color: #eef2f6; border-color: #262d38; }
 button.nav-btn.nav-active {
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.18), rgba(6, 182, 212, 0.10));
-    border-color: rgba(16, 185, 129, 0.42);
-    color: #34d399;
+    background: #1a1f28;
+    border-color: #2f3746;
+    border-left: 2px solid #f59e0b;
+    color: #fbbf24;
 }
 
 .sidebar-footer {
-    border-top: 1px solid #1a2232;
+    border-top: 1px solid #222730;
     padding: 8px 4px 2px 4px;
 }
 
 .gpl-pill {
     font-size: 9.5px;
     font-weight: 700;
-    color: #34d399;
-    background-color: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.32);
-    border-radius: 999px;
+    font-family: "JetBrains Mono", "Ubuntu Mono", monospace;
+    color: #fbbf24;
+    background-color: rgba(245, 158, 11, 0.10);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 4px;
     padding: 2px 7px;
 }
 
 .card {
-    background-color: #121826;
-    border: 1px solid #202a3f;
-    border-radius: 12px;
+    background-color: #13161b;
+    border: 1px solid #262c36;
+    border-radius: 6px;
     padding: 10px 14px;
-    transition: all 180ms ease;
+    transition: border-color 160ms ease;
 }
-.card:hover { border-color: #2d3b58; }
+.card:hover { border-color: #363f4e; }
 
-.kpi-card-emerald { border-top: 2px solid #10b981; }
-.kpi-card-cyan { border-top: 2px solid #06b6d4; }
-.kpi-card-violet { border-top: 2px solid #8b5cf6; }
+.kpi-card-emerald { border-top: 2px solid #f59e0b; }
+.kpi-card-cyan { border-top: 2px solid #38bdf8; }
+.kpi-card-violet { border-top: 2px solid #22c55e; }
 
 .about-hero {
-    background: linear-gradient(135deg, #111c2e, #0f2523);
-    border: 1px solid #243b47;
-    border-radius: 14px;
+    background: linear-gradient(135deg, #161a21, #111419);
+    border: 1px solid #2e3543;
+    border-left: 3px solid #f59e0b;
+    border-radius: 6px;
     padding: 18px 22px;
 }
-.about-title { font-size: 20px; font-weight: 800; color: #f8fafc; }
-.about-sub { font-size: 12px; color: #94a3b8; }
+.about-title { font-size: 20px; font-weight: 800; color: #f8fafc; letter-spacing: 0.4px; }
+.about-sub { font-size: 12px; color: #95a0b0; }
 
 .chip {
-    background-color: #192234;
-    border: 1px solid #2a3852;
-    border-radius: 999px;
-    padding: 3px 10px;
-    font-size: 11px;
-    font-weight: 600;
+    background-color: #1b2029;
+    border: 1px solid #2f3745;
+    border-radius: 4px;
+    padding: 2px 9px;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-family: "JetBrains Mono", "Ubuntu Mono", monospace;
     color: #cbd5e1;
 }
 
-.metric-title { font-size: 9.5px; font-weight: 700; color: #7e8da8; letter-spacing: 0.5px; }
-.metric-value { font-size: 21px; font-weight: 800; color: #34d399; }
-.metric-value-violet { font-size: 21px; font-weight: 800; color: #a78bfa; }
-.metric-value-warn { font-size: 14px; font-weight: 700; color: #f1f5f9; }
-.muted { font-size: 11px; color: #7e8da8; }
-.section-title { font-size: 12.5px; font-weight: 700; color: #e2e8f0; }
-.kv-key { font-size: 11.5px; color: #7e8da8; font-weight: 600; }
-.kv-val { font-size: 12px; color: #f1f5f9; font-weight: 600; }
+.metric-title { font-size: 9.5px; font-weight: 700; color: #7e8794; letter-spacing: 0.8px; }
+.metric-value { font-size: 21px; font-weight: 800; color: #fbbf24; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.metric-value-violet { font-size: 21px; font-weight: 800; color: #4ade80; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.metric-value-warn { font-size: 14px; font-weight: 700; color: #f1f5f9; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.muted { font-size: 11px; color: #7e8794; }
+.section-title { font-size: 12px; font-weight: 700; color: #d5dce6; letter-spacing: 0.3px; }
+.kv-key { font-size: 11.5px; color: #7e8794; font-weight: 600; }
+.kv-val { font-size: 11.5px; color: #edf1f7; font-weight: 600; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
 
 list {
-    background-color: #121826;
-    border: 1px solid #202a3f;
-    border-radius: 10px;
+    background-color: #13161b;
+    border: 1px solid #262c36;
+    border-radius: 6px;
 }
 list row {
     background-color: transparent;
-    border-bottom: 1px solid #1a2233;
+    border-bottom: 1px solid #1d222b;
     padding: 0;
-    transition: background-color 140ms ease;
+    transition: background-color 120ms ease;
 }
 list row:last-child { border-bottom: none; }
-list row:hover { background-color: #182135; }
+list row:hover { background-color: #1a1f27; }
 
-.dup-header { background-color: #0e1420; border-top: 1px solid #202a3f; border-bottom: 1px solid #202a3f; padding: 4px 12px; }
-.dup-header-label { font-size: 11px; font-weight: 700; color: #38bdf8; }
+.dup-header { background-color: #101318; border-top: 1px solid #262c36; border-bottom: 1px solid #262c36; padding: 4px 12px; }
+.dup-header-label { font-size: 10.5px; font-weight: 700; color: #38bdf8; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
 
-.cat-name { font-size: 12px; font-weight: 600; color: #f1f5f9; }
-.cat-desc { font-size: 10.5px; color: #7e8da8; }
-.cat-size { font-size: 12px; font-weight: 700; color: #34d399; }
-.cat-count { font-size: 10px; color: #64748b; }
+.cat-name { font-size: 12px; font-weight: 600; color: #eef2f6; }
+.cat-desc { font-size: 10.5px; color: #7e8794; }
+.cat-size { font-size: 12px; font-weight: 700; color: #fbbf24; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.cat-count { font-size: 10px; color: #697282; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
 
 .cmd-box {
     font-family: "JetBrains Mono", "Ubuntu Mono", monospace;
     font-size: 10.5px;
     color: #38bdf8;
-    background-color: #0b0f18;
-    border: 1px solid #1f2a40;
-    border-radius: 7px;
+    background-color: #0b0d11;
+    border: 1px solid #262c36;
+    border-radius: 4px;
     padding: 4px 8px;
 }
 
 .badge-risky {
-    background-color: rgba(245, 158, 11, 0.14);
-    color: #fbbf24;
-    border: 1px solid rgba(245, 158, 11, 0.35);
-    border-radius: 6px;
+    background-color: rgba(239, 68, 68, 0.14);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    border-radius: 3px;
     padding: 1px 6px;
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 700;
 }
 .badge-keep {
-    background-color: rgba(16, 185, 129, 0.14);
-    color: #34d399;
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    border-radius: 6px;
+    background-color: rgba(34, 197, 94, 0.12);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    border-radius: 3px;
     padding: 1px 6px;
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 700;
 }
 
 button {
-    border-radius: 8px;
+    border-radius: 5px;
     padding: 5px 11px;
     font-weight: 600;
     font-size: 11.5px;
-    border: 1px solid #28344b;
-    background: #1a2234;
-    color: #e2e8f0;
+    border: 1px solid #303744;
+    background: #1b2029;
+    color: #dfe4ec;
     box-shadow: none;
     text-shadow: none;
-    transition: all 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: all 140ms ease;
 }
-button:hover { background: #232e46; border-color: #384766; }
-button:disabled { opacity: 0.4; }
+button:hover { background: #252b36; border-color: #454f61; }
+button:disabled { opacity: 0.38; }
 
 button.primary-btn {
-    background: linear-gradient(135deg, #0284c7, #06b6d4);
-    border-color: #22d3ee;
-    color: #ffffff;
+    background: #1d4ed8;
+    border-color: #3b82f6;
+    color: #f8fafc;
 }
-button.primary-btn:hover { background: linear-gradient(135deg, #0369a1, #0284c7); }
+button.primary-btn:hover { background: #2563eb; border-color: #60a5fa; }
 
 button.danger-btn {
-    background: linear-gradient(135deg, #059669, #10b981);
-    border-color: #34d399;
-    color: #052e16;
+    background: #d97706;
+    border-color: #fbbf24;
+    color: #0c0d10;
+    font-weight: 700;
 }
-button.danger-btn:hover { background: linear-gradient(135deg, #047857, #059669); color: #ffffff; }
+button.danger-btn:hover { background: #f59e0b; color: #090a0d; }
 
-button.red-btn { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+button.red-btn { background: #5c1919; border-color: #dc2626; color: #fecaca; }
 button.red-btn:hover { background: #dc2626; color: #ffffff; }
 
-button.ghost-btn { background: transparent; border-color: #263148; color: #94a3b8; padding: 3px 9px; font-size: 11px; }
-button.ghost-btn:hover { background: #1c2538; color: #f8fafc; }
+button.ghost-btn { background: transparent; border-color: #2a313e; color: #95a0b0; padding: 3px 9px; font-size: 11px; }
+button.ghost-btn:hover { background: #1c212a; color: #f8fafc; border-color: #3c4556; }
 
-progressbar trough { background-color: #090d14; border: 1px solid #1e283b; border-radius: 999px; min-height: 8px; }
-progressbar progress { background: linear-gradient(90deg, #06b6d4, #10b981); border-radius: 999px; min-height: 8px; transition: all 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-progressbar.disk-bar progress { background: linear-gradient(90deg, #38bdf8, #8b5cf6); }
-progressbar.disk-bar-high progress { background: linear-gradient(90deg, #f59e0b, #ef4444); }
-spinner { color: #34d399; }
+progressbar trough { background-color: #0a0c0f; border: 1px solid #262c36; border-radius: 3px; min-height: 7px; }
+progressbar progress { background: linear-gradient(90deg, #d97706, #fbbf24); border-radius: 2px; min-height: 7px; transition: all 220ms ease; }
+progressbar.disk-bar progress { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+progressbar.disk-bar-high progress { background: linear-gradient(90deg, #dc2626, #f59e0b); }
+spinner { color: #fbbf24; }
 
-textview, textview text { background-color: #090d14; color: #9fb0cc; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; font-size: 10.5px; }
-scrolledwindow.log-wrap { border: 1px solid #202a3f; border-radius: 10px; background-color: #090d14; }
+textview, textview text { background-color: #0a0c0f; color: #9aa6b8; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; font-size: 10.5px; }
+scrolledwindow.log-wrap { border: 1px solid #262c36; border-radius: 5px; background-color: #0a0c0f; }
 
-checkbutton { color: #d6deed; font-size: 11.5px; }
-checkbutton check { background-color: #0b0e14; border: 1px solid #364461; border-radius: 5px; transition: all 140ms ease; }
-checkbutton check:checked { background-color: #10b981; border-color: #34d399; color: #052e16; }
+checkbutton { color: #d5dce6; font-size: 11.5px; }
+checkbutton check { background-color: #0c0d10; border: 1px solid #3c4556; border-radius: 3px; transition: all 120ms ease; }
+checkbutton check:checked { background-color: #f59e0b; border-color: #fbbf24; color: #0c0d10; }
 )CSS";
 
 const char* kLightCss = R"CSS(
@@ -440,6 +446,8 @@ fs::path MainWindow::resolve_assets_dir() const {
     if (len > 0) {
         fs::path exe_dir = fs::path(std::string(buf, static_cast<std::size_t>(len))).parent_path();
         if (fs::is_directory(exe_dir / "assets/icons", ec)) return exe_dir / "assets/icons";
+        if (fs::is_directory(exe_dir.parent_path() / "share/justoptimize/assets/icons", ec))
+            return exe_dir.parent_path() / "share/justoptimize/assets/icons";
         if (fs::is_directory(exe_dir.parent_path() / "share/cleanup-tool/assets/icons", ec))
             return exe_dir.parent_path() / "share/cleanup-tool/assets/icons";
         if (fs::is_directory(exe_dir.parent_path() / "assets/icons", ec)) return exe_dir.parent_path() / "assets/icons";
@@ -570,7 +578,7 @@ void MainWindow::clear_listbox(void* listbox) {
 
 void MainWindow::build_ui() {
     window_ = gtk_.gtk_window_new(gtkdyn::GTK_WINDOW_TOPLEVEL);
-    gtk_.gtk_window_set_title(window_, "Linux Cleanup Tool");
+    gtk_.gtk_window_set_title(window_, "JustOptimize");
     gtk_.gtk_window_set_default_size(window_, 980, 630);
     gtk_.gtk_window_set_resizable(window_, 1);
     gtk_.gtk_window_set_position(window_, 1);
@@ -587,8 +595,8 @@ void MainWindow::build_ui() {
     void* header = gtk_.gtk_header_bar_new();
     gtk_.gtk_header_bar_set_show_close_button(header, 1);
     gtk_.gtk_header_bar_set_decoration_layout(header, ":minimize,maximize,close");
-    gtk_.gtk_header_bar_set_title(header, "Linux Cleanup Tool");
-    gtk_.gtk_header_bar_set_subtitle(header, "Dọn dẹp & Tối ưu hệ thống • C++20 / GTK3");
+    gtk_.gtk_header_bar_set_title(header, "JustOptimize");
+    gtk_.gtk_header_bar_set_subtitle(header, "INDUSTRIAL OPTIMIZER • C++20 / GTK3");
 
     global_spinner_ = gtk_.gtk_spinner_new();
     gtk_.gtk_widget_set_margin_end(global_spinner_, 6);
@@ -619,10 +627,10 @@ void MainWindow::build_ui() {
     gtk_.add_class(brand, "brand-box");
     gtk_.gtk_box_pack_start(brand, make_svg_image("logo.svg", 30), 0, 0, 0);
     void* brand_txt = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 1);
-    void* bn = gtk_.gtk_label_new("Cleanup Tool");
+    void* bn = gtk_.gtk_label_new("JustOptimize");
     gtk_.gtk_label_set_xalign(bn, 0.0f);
     gtk_.add_class(bn, "brand-name");
-    void* bv = gtk_.gtk_label_new((std::string("v") + kAppVersion + " • Optimize").c_str());
+    void* bv = gtk_.gtk_label_new((std::string("v") + kAppVersion + " • IND").c_str());
     gtk_.gtk_label_set_xalign(bv, 0.0f);
     gtk_.add_class(bv, "brand-ver");
     gtk_.gtk_box_pack_start(brand_txt, bn, 0, 0, 0);
@@ -1173,7 +1181,7 @@ void* MainWindow::build_about_tab() {
 
     void* hero_txt = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 4);
     gtk_.gtk_widget_set_valign(hero_txt, gtkdyn::GTK_ALIGN_CENTER);
-    void* title = gtk_.gtk_label_new("Linux Cleanup Tool");
+    void* title = gtk_.gtk_label_new("JustOptimize");
     gtk_.gtk_label_set_xalign(title, 0.0f);
     gtk_.add_class(title, "about-title");
     void* sub = gtk_.gtk_label_new("Công cụ dọn dẹp, tối ưu hiệu năng, tìm tệp lớn, lọc trùng lặp và phân tích ổ đĩa cho Linux.");
@@ -1904,7 +1912,7 @@ void MainWindow::add_custom_folder() {
 void MainWindow::export_log_report() {
     void* dlg = gtk_.gtk_file_chooser_dialog_new("Xuất báo cáo nhật ký", window_, gtkdyn::GTK_FILE_CHOOSER_ACTION_SAVE,
         "Hủy", gtkdyn::GTK_RESPONSE_CANCEL, "Lưu", gtkdyn::GTK_RESPONSE_ACCEPT, nullptr);
-    gtk_.gtk_file_chooser_set_current_name(dlg, "cleanup-report.txt");
+    gtk_.gtk_file_chooser_set_current_name(dlg, "justoptimize-report.txt");
     gtk_.gtk_file_chooser_set_do_overwrite_confirmation(dlg, 1);
     if (gtk_.gtk_dialog_run(dlg) == gtkdyn::GTK_RESPONSE_ACCEPT) {
         if (char* p = gtk_.gtk_file_chooser_get_filename(dlg)) {
@@ -1913,7 +1921,7 @@ void MainWindow::export_log_report() {
             gtk_.gtk_text_buffer_get_end_iter(log_buffer_, e);
             char* text = gtk_.gtk_text_buffer_get_text(log_buffer_, s, e, 0);
             std::ofstream out(p);
-            if (out && text) { out << "=== Linux Cleanup Tool Report ===\n" << text; append_log("Đã xuất báo cáo: " + std::string(p)); }
+            if (out && text) { out << "=== JustOptimize Report ===\n" << text; append_log("Đã xuất báo cáo: " + std::string(p)); }
             if (text) gtk_.g_free(text);
             gtk_.g_free(p);
         }

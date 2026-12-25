@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PKG_NAME="linux-cleanup-tool"
+PKG_NAME="justoptimize"
 VERSION="2.0.0"
 ARCH="$(dpkg --print-architecture)"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,26 +17,26 @@ rm -rf "${STAGE_DIR}"
 mkdir -p \
     "${STAGE_DIR}/DEBIAN" \
     "${STAGE_DIR}/usr/bin" \
-    "${STAGE_DIR}/usr/share/cleanup-tool/assets/icons" \
+    "${STAGE_DIR}/usr/share/${PKG_NAME}/assets/icons" \
     "${STAGE_DIR}/usr/share/icons/hicolor/scalable/apps" \
     "${STAGE_DIR}/usr/share/applications" \
     "${DIST_DIR}"
 
-install -m 0755 "${ROOT_DIR}/build/cleanup-tool" "${STAGE_DIR}/usr/bin/cleanup-tool"
-install -m 0644 "${ROOT_DIR}/assets/icons/"*.svg "${STAGE_DIR}/usr/share/cleanup-tool/assets/icons/"
+install -m 0755 "${ROOT_DIR}/build/cleanup-tool" "${STAGE_DIR}/usr/bin/${PKG_NAME}"
+install -m 0644 "${ROOT_DIR}/assets/icons/"*.svg "${STAGE_DIR}/usr/share/${PKG_NAME}/assets/icons/"
 install -m 0644 "${ROOT_DIR}/assets/icons/logo.svg" "${STAGE_DIR}/usr/share/icons/hicolor/scalable/apps/${PKG_NAME}.svg"
 
 cat > "${STAGE_DIR}/usr/share/applications/${PKG_NAME}.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Linux Cleanup Tool
+Name=JustOptimize
 Comment=Dọn dẹp, tối ưu và phân tích hệ thống Linux (C++20 / GTK3)
-Exec=/usr/bin/cleanup-tool
+Exec=/usr/bin/${PKG_NAME}
 Icon=${PKG_NAME}
 Terminal=false
 Categories=System;Utility;
-Keywords=cleanup;cache;optimize;trash;disk;
-StartupWMClass=cleanup-tool
+Keywords=justoptimize;cleanup;cache;optimize;trash;disk;
+StartupWMClass=justoptimize
 EOF
 
 cat > "${STAGE_DIR}/DEBIAN/control" <<EOF
@@ -47,10 +47,10 @@ Priority: optional
 Architecture: ${ARCH}
 Depends: libgtk-3-0t64 | libgtk-3-0, libgdk-pixbuf-2.0-0, librsvg2-common
 Maintainer: LoPhong Corporation <lophongcorporation.teamos@gmail.com>
-Description: Linux Cleanup & Optimization Tool (C++20 / GTK3)
- A lightweight native Linux cleanup and optimization desktop application
- featuring cache/trash cleaning, large file & duplicate finders,
- RAM/autostart optimization, Dark/Light themes, and SVG icons.
+Description: JustOptimize - Linux Cleanup & Optimization Tool (C++20 / GTK3)
+ A lightweight industrial-dark native Linux cleanup and optimization desktop
+ app featuring cache/trash cleaning, large file & duplicate finders,
+ RAM/autostart optimization, Dark/Light themes, and custom SVG icons.
  License: GNU GPL-3.0.
 EOF
 
