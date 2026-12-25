@@ -440,6 +440,8 @@ fs::path MainWindow::resolve_assets_dir() const {
     if (len > 0) {
         fs::path exe_dir = fs::path(std::string(buf, static_cast<std::size_t>(len))).parent_path();
         if (fs::is_directory(exe_dir / "assets/icons", ec)) return exe_dir / "assets/icons";
+        if (fs::is_directory(exe_dir.parent_path() / "share/cleanup-tool/assets/icons", ec))
+            return exe_dir.parent_path() / "share/cleanup-tool/assets/icons";
         if (fs::is_directory(exe_dir.parent_path() / "assets/icons", ec)) return exe_dir.parent_path() / "assets/icons";
     }
     return fs::path("assets/icons");
