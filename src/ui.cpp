@@ -512,8 +512,13 @@ void MainWindow::switch_page(const std::string& page_name) {
 
 void MainWindow::toggle_theme() {
     dark_mode_ = !dark_mode_;
+    settings_.dark_mode = dark_mode_;
+    settings_.save();
     apply_css();
     gtk_.gtk_button_set_label(theme_btn_, dark_mode_ ? tr("Giao diện Sáng", "Light Theme") : tr("Giao diện Tối", "Dark Theme"));
+    if (set_theme_combo_) {
+        gtk_.gtk_combo_box_set_active(set_theme_combo_, dark_mode_ ? 0 : 1);
+    }
 }
 
 void MainWindow::apply_css() {
@@ -559,9 +564,14 @@ int MainWindow::run(int argc, char** argv) {
     }
 
     gtk_.gtk_init(&argc, &argv);
-    is_vi_ = detect_vietnamese_locale();
+    settings_.load();
+    dark_mode_ = settings_.dark_mode;
+    if (settings_.language == "vi") is_vi_ = true;
+    else if (settings_.language == "en") is_vi_ = false;
+    else is_vi_ = detect_vietnamese_locale();
     assets_dir_ = resolve_assets_dir();
     categories_ = create_default_categories();
+    apply_settings_to_categories();
     large_scan_root_ = get_home_dir();
     fs::path dl = get_home_dir() / "Downloads";
     std::error_code ec;
@@ -580,7 +590,9 @@ int MainWindow::run(int argc, char** argv) {
     gtk_.gtk_widget_hide(global_spinner_);
     switch_page("cleanup");
 
-    post_to_ui([this]() { start_scan(); });
+    if (settings_.auto_scan_on_start) {
+        post_to_ui([this]() { start_scan(); });
+    }
 
     gtk_.gtk_main();
     alive_.store(false);
@@ -673,6 +685,7 @@ void MainWindow::build_ui() {
     gtk_.connect(theme_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_theme_clicked), this);
     gtk_.gtk_box_pack_start(sidebar, theme_btn_, 0, 0, 3);
 
+    gtk_.gtk_box_pack_start(sidebar, make_nav_button("settings", tr("Cài đặt", "Settings"), "settings.svg"), 0, 0, 0);
     gtk_.gtk_box_pack_start(sidebar, make_nav_button("about", tr("Giới thiệu", "About"), "info.svg"), 0, 0, 2);
 
     void* sfooter = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 3);
@@ -701,6 +714,7 @@ void MainWindow::build_ui() {
     gtk_.gtk_stack_add_titled(stack_, build_large_files_tab(), "large", "Tệp lớn");
     gtk_.gtk_stack_add_titled(stack_, build_duplicates_tab(), "dups", "Trùng lặp");
     gtk_.gtk_stack_add_titled(stack_, build_sysinfo_tab(), "sysinfo", "Hệ thống");
+    gtk_.gtk_stack_add_titled(stack_, build_settings_tab(), "settings", "Cài đặt");
     gtk_.gtk_stack_add_titled(stack_, build_about_tab(), "about", "Giới thiệu");
 
     gtk_.gtk_box_pack_start(shell, stack_, 1, 1, 0);
@@ -804,7 +818,7 @@ void* MainWindow::build_cleanup_tab() {
 
     void* action_row = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 8);
     dry_run_check_ = gtk_.gtk_check_button_new_with_label(tr("Xem trước (Dry Run - không xóa thật)", "Dry Run (preview without deleting)"));
-    gtk_.gtk_toggle_button_set_active(dry_run_check_, 1);
+    gtk_.gtk_toggle_button_set_active(dry_run_check_, settings_.dry_run_default ? 1 : 0);
     gtk_.gtk_box_pack_start(action_row, dry_run_check_, 0, 0, 0);
 
     clean_btn_ = gtk_.gtk_button_new_with_label(tr("Dọn dẹp ngay", "Clean Now"));
@@ -1193,6 +1207,176 @@ void* MainWindow::build_sysinfo_tab() {
     gtk_.gtk_box_pack_start(root, folder_status_label_, 0, 0, 0);
     gtk_.gtk_box_pack_start(root, folder_progress_bar_, 0, 0, 0);
     return root;
+}
+
+void* MainWindow::build_settings_tab() {
+    void* root = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 10);
+    gtk_.gtk_widget_set_margin_start(root, 18);
+    gtk_.gtk_widget_set_margin_end(root, 18);
+    gtk_.gtk_widget_set_margin_top(root, 14);
+    gtk_.gtk_widget_set_margin_bottom(root, 14);
+
+    // Header
+    void* hdr = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 10);
+    gtk_.gtk_box_pack_start(hdr, make_svg_image("settings.svg", 22), 0, 0, 0);
+    void* htxt = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 1);
+    void* ht = gtk_.gtk_label_new(tr("Cài đặt", "Settings"));
+    gtk_.gtk_label_set_xalign(ht, 0.0f);
+    gtk_.add_class(ht, "section-title");
+    void* hs = gtk_.gtk_label_new(AppSettings::config_path().string().c_str());
+    gtk_.gtk_label_set_xalign(hs, 0.0f);
+    gtk_.add_class(hs, "cat-count");
+    gtk_.gtk_box_pack_start(htxt, ht, 0, 0, 0);
+    gtk_.gtk_box_pack_start(htxt, hs, 0, 0, 0);
+    gtk_.gtk_box_pack_start(hdr, htxt, 1, 1, 0);
+    gtk_.gtk_box_pack_start(root, hdr, 0, 0, 0);
+
+    // Appearance & Language card
+    void* app_card = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 10);
+    gtk_.add_class(app_card, "card");
+    gtk_.add_class(app_card, "kpi-card-emerald");
+    void* at = gtk_.gtk_label_new(tr("GIAO DIỆN & NGÔN NGỮ", "APPEARANCE & LANGUAGE"));
+    gtk_.gtk_label_set_xalign(at, 0.0f);
+    gtk_.add_class(at, "metric-title");
+    gtk_.gtk_box_pack_start(app_card, at, 0, 0, 0);
+
+    // Theme row
+    void* tr_row = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 10);
+    void* tr_lbl = gtk_.gtk_label_new(tr("Chủ đề:", "Theme:"));
+    gtk_.gtk_label_set_xalign(tr_lbl, 0.0f);
+    gtk_.gtk_widget_set_size_request(tr_lbl, 190, -1);
+    gtk_.add_class(tr_lbl, "kv-key");
+    set_theme_combo_ = gtk_.gtk_combo_box_text_new();
+    gtk_.gtk_combo_box_text_append_text(set_theme_combo_, tr("Tối công nghiệp (Industrial Dark)", "Industrial Dark"));
+    gtk_.gtk_combo_box_text_append_text(set_theme_combo_, tr("Sáng (Frost Light)", "Frost Light"));
+    gtk_.gtk_combo_box_set_active(set_theme_combo_, settings_.dark_mode ? 0 : 1);
+    gtk_.gtk_box_pack_start(tr_row, tr_lbl, 0, 0, 0);
+    gtk_.gtk_box_pack_start(tr_row, set_theme_combo_, 0, 0, 0);
+    gtk_.gtk_box_pack_start(app_card, tr_row, 0, 0, 0);
+
+    // Language row
+    void* lg_row = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 10);
+    void* lg_lbl = gtk_.gtk_label_new(tr("Ngôn ngữ (khởi động lại):", "Language (restart required):"));
+    gtk_.gtk_label_set_xalign(lg_lbl, 0.0f);
+    gtk_.gtk_widget_set_size_request(lg_lbl, 190, -1);
+    gtk_.add_class(lg_lbl, "kv-key");
+    set_lang_combo_ = gtk_.gtk_combo_box_text_new();
+    gtk_.gtk_combo_box_text_append_text(set_lang_combo_, tr("Tự động theo hệ điều hành", "Follow System Locale"));
+    gtk_.gtk_combo_box_text_append_text(set_lang_combo_, "Tiếng Việt");
+    gtk_.gtk_combo_box_text_append_text(set_lang_combo_, "English");
+    int lang_idx = (settings_.language == "vi") ? 1 : ((settings_.language == "en") ? 2 : 0);
+    gtk_.gtk_combo_box_set_active(set_lang_combo_, lang_idx);
+    gtk_.gtk_box_pack_start(lg_row, lg_lbl, 0, 0, 0);
+    gtk_.gtk_box_pack_start(lg_row, set_lang_combo_, 0, 0, 0);
+    gtk_.gtk_box_pack_start(app_card, lg_row, 0, 0, 0);
+    gtk_.gtk_box_pack_start(root, app_card, 0, 0, 0);
+
+    // Cleanup behavior card
+    void* beh_card = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 10);
+    gtk_.add_class(beh_card, "card");
+    gtk_.add_class(beh_card, "kpi-card-cyan");
+    void* bt = gtk_.gtk_label_new(tr("HÀNH VI DỌN DẸP", "CLEANUP BEHAVIOR"));
+    gtk_.gtk_label_set_xalign(bt, 0.0f);
+    gtk_.add_class(bt, "metric-title");
+    gtk_.gtk_box_pack_start(beh_card, bt, 0, 0, 0);
+
+    set_dry_run_check_ = gtk_.gtk_check_button_new_with_label(tr(
+        "Mặc định bật chế độ xem trước (Dry Run)",
+        "Enable Dry Run preview by default"));
+    gtk_.gtk_toggle_button_set_active(set_dry_run_check_, settings_.dry_run_default ? 1 : 0);
+    gtk_.gtk_box_pack_start(beh_card, set_dry_run_check_, 0, 0, 0);
+
+    set_auto_scan_check_ = gtk_.gtk_check_button_new_with_label(tr(
+        "Tự động quét hệ thống khi mở ứng dụng",
+        "Automatically scan system on startup"));
+    gtk_.gtk_toggle_button_set_active(set_auto_scan_check_, settings_.auto_scan_on_start ? 1 : 0);
+    gtk_.gtk_box_pack_start(beh_card, set_auto_scan_check_, 0, 0, 0);
+
+    void* age_row = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 10);
+    void* age_lbl = gtk_.gtk_label_new(tr("Tuổi tối thiểu tệp /tmp:", "Minimum /tmp file age:"));
+    gtk_.gtk_label_set_xalign(age_lbl, 0.0f);
+    gtk_.gtk_widget_set_size_request(age_lbl, 190, -1);
+    gtk_.add_class(age_lbl, "kv-key");
+    set_tmp_age_combo_ = gtk_.gtk_combo_box_text_new();
+    gtk_.gtk_combo_box_text_append_text(set_tmp_age_combo_, tr("12 giờ", "12 hours"));
+    gtk_.gtk_combo_box_text_append_text(set_tmp_age_combo_, tr("24 giờ", "24 hours"));
+    gtk_.gtk_combo_box_text_append_text(set_tmp_age_combo_, tr("48 giờ", "48 hours"));
+    gtk_.gtk_combo_box_text_append_text(set_tmp_age_combo_, tr("72 giờ", "72 hours"));
+    gtk_.gtk_combo_box_text_append_text(set_tmp_age_combo_, tr("7 ngày (168 giờ)", "7 days (168 hours)"));
+    int age_idx = 1;
+    if (settings_.tmp_min_age_hours <= 12) age_idx = 0;
+    else if (settings_.tmp_min_age_hours <= 24) age_idx = 1;
+    else if (settings_.tmp_min_age_hours <= 48) age_idx = 2;
+    else if (settings_.tmp_min_age_hours <= 72) age_idx = 3;
+    else age_idx = 4;
+    gtk_.gtk_combo_box_set_active(set_tmp_age_combo_, age_idx);
+    gtk_.gtk_box_pack_start(age_row, age_lbl, 0, 0, 0);
+    gtk_.gtk_box_pack_start(age_row, set_tmp_age_combo_, 0, 0, 0);
+    gtk_.gtk_box_pack_start(beh_card, age_row, 0, 0, 0);
+    gtk_.gtk_box_pack_start(root, beh_card, 0, 0, 0);
+
+    // Action row
+    void* act_row = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 10);
+    set_status_label_ = gtk_.gtk_label_new("");
+    gtk_.gtk_label_set_xalign(set_status_label_, 0.0f);
+    gtk_.add_class(set_status_label_, "muted");
+    void* reset_btn = gtk_.gtk_button_new_with_label(tr("Khôi phục mặc định", "Reset Defaults"));
+    gtk_.add_class(reset_btn, "ghost-btn");
+    gtk_.connect(reset_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_settings_reset_clicked), this);
+    void* save_btn = gtk_.gtk_button_new_with_label(tr("Lưu cài đặt", "Save Settings"));
+    gtk_.add_class(save_btn, "danger-btn");
+    gtk_.connect(save_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_settings_save_clicked), this);
+    gtk_.gtk_box_pack_start(act_row, set_status_label_, 1, 1, 0);
+    gtk_.gtk_box_pack_end(act_row, save_btn, 0, 0, 0);
+    gtk_.gtk_box_pack_end(act_row, reset_btn, 0, 0, 0);
+    gtk_.gtk_box_pack_start(root, act_row, 0, 0, 4);
+
+    return root;
+}
+
+void MainWindow::apply_settings_to_categories() {
+    for (auto& cat : categories_) {
+        if (cat.id == "tmp_files") {
+            cat.min_age_hours = settings_.tmp_min_age_hours;
+        }
+    }
+}
+
+void MainWindow::save_settings_from_ui() {
+    settings_.dark_mode = (gtk_.gtk_combo_box_get_active(set_theme_combo_) == 0);
+    int lang_idx = gtk_.gtk_combo_box_get_active(set_lang_combo_);
+    settings_.language = (lang_idx == 1) ? "vi" : ((lang_idx == 2) ? "en" : "auto");
+    settings_.dry_run_default = (gtk_.gtk_toggle_button_get_active(set_dry_run_check_) != 0);
+    settings_.auto_scan_on_start = (gtk_.gtk_toggle_button_get_active(set_auto_scan_check_) != 0);
+    static const int kAges[] = {12, 24, 48, 72, 168};
+    int age_idx = gtk_.gtk_combo_box_get_active(set_tmp_age_combo_);
+    settings_.tmp_min_age_hours = (age_idx >= 0 && age_idx < 5) ? kAges[age_idx] : 24;
+
+    dark_mode_ = settings_.dark_mode;
+    apply_css();
+    gtk_.gtk_button_set_label(theme_btn_, dark_mode_ ? tr("Giao diện Sáng", "Light Theme") : tr("Giao diện Tối", "Dark Theme"));
+    gtk_.gtk_toggle_button_set_active(dry_run_check_, settings_.dry_run_default ? 1 : 0);
+    apply_settings_to_categories();
+
+    if (settings_.save()) {
+        const char* msg = tr(
+            "Đã lưu cài đặt. (Thay đổi ngôn ngữ sẽ áp dụng sau khi mở lại ứng dụng.)",
+            "Settings saved. (Language changes apply after restarting.)");
+        gtk_.gtk_label_set_text(set_status_label_, msg);
+        append_log(msg);
+    } else {
+        gtk_.gtk_label_set_text(set_status_label_, tr("Lỗi khi lưu tệp cấu hình.", "Failed to save config file."));
+    }
+}
+
+void MainWindow::reset_settings_defaults() {
+    settings_ = AppSettings{};
+    gtk_.gtk_combo_box_set_active(set_theme_combo_, 0);
+    gtk_.gtk_combo_box_set_active(set_lang_combo_, 0);
+    gtk_.gtk_toggle_button_set_active(set_dry_run_check_, 1);
+    gtk_.gtk_toggle_button_set_active(set_auto_scan_check_, 1);
+    gtk_.gtk_combo_box_set_active(set_tmp_age_combo_, 1);
+    save_settings_from_ui();
 }
 
 void* MainWindow::build_about_tab() {
@@ -2053,5 +2237,7 @@ void MainWindow::on_dup_trash_clicked(void*, void* data) { auto* s = static_cast
 void MainWindow::on_analyze_home_clicked(void*, void* data) { static_cast<MainWindow*>(data)->start_home_analyze(); }
 void MainWindow::on_refresh_sysinfo_clicked(void*, void* data) { static_cast<MainWindow*>(data)->update_sysinfo_card(); }
 void MainWindow::on_open_path_clicked(void*, void* data) { auto* c = static_cast<PathButtonCtx*>(data); if (c) open_in_file_manager(c->path); }
+void MainWindow::on_settings_save_clicked(void*, void* data) { static_cast<MainWindow*>(data)->save_settings_from_ui(); }
+void MainWindow::on_settings_reset_clicked(void*, void* data) { static_cast<MainWindow*>(data)->reset_settings_defaults(); }
 
 } // namespace cleanup

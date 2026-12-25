@@ -2,6 +2,7 @@
 
 #include "gtk_dyn.hpp"
 #include "scanner.hpp"
+#include "settings.hpp"
 
 #include <atomic>
 #include <filesystem>
@@ -78,7 +79,11 @@ private:
     void* build_large_files_tab();
     void* build_duplicates_tab();
     void* build_sysinfo_tab();
+    void* build_settings_tab();
     void* build_about_tab();
+    void apply_settings_to_categories();
+    void save_settings_from_ui();
+    void reset_settings_defaults();
 
     void clear_listbox(void* listbox);
     void rebuild_category_rows();
@@ -142,10 +147,13 @@ private:
     static void on_analyze_home_clicked(void* widget, void* data);
     static void on_refresh_sysinfo_clicked(void* widget, void* data);
     static void on_open_path_clicked(void* widget, void* data);
+    static void on_settings_save_clicked(void* widget, void* data);
+    static void on_settings_reset_clicked(void* widget, void* data);
 
     gtkdyn::GtkApi gtk_;
     std::filesystem::path assets_dir_;
     void* css_provider_ = nullptr;
+    AppSettings settings_;
     bool dark_mode_ = true;
     bool is_vi_ = false;
     const char* tr(const char* vi, const char* en) const { return is_vi_ ? vi : en; }
@@ -239,6 +247,14 @@ private:
     void* folder_progress_bar_ = nullptr;
     void* folder_status_label_ = nullptr;
     void* analyze_btn_ = nullptr;
+
+    // Tab 6 widgets (Settings)
+    void* set_theme_combo_ = nullptr;
+    void* set_lang_combo_ = nullptr;
+    void* set_dry_run_check_ = nullptr;
+    void* set_auto_scan_check_ = nullptr;
+    void* set_tmp_age_combo_ = nullptr;
+    void* set_status_label_ = nullptr;
 
     std::atomic<bool> busy_{false};
     std::atomic<bool> cancel_flag_{false};
