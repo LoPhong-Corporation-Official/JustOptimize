@@ -1,6 +1,9 @@
 #include "ui.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
+#include <cstdlib>
 #include <ctime>
 #include <fstream>
 #include <iostream>
@@ -13,6 +16,21 @@ namespace cleanup {
 namespace {
 
 constexpr const char* kAppVersion = "2.0.0";
+constexpr const char* kPublisher = "LoPhong Corporation";
+
+bool detect_vietnamese_locale() {
+    const char* vars[] = {"LC_ALL", "LC_MESSAGES", "LANGUAGE", "LANG"};
+    for (const char* name : vars) {
+        if (const char* val = std::getenv(name); val && *val != '\0') {
+            std::string s(val);
+            std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+                return static_cast<char>(std::tolower(c));
+            });
+            return s.starts_with("vi");
+        }
+    }
+    return false;
+}
 
 struct IdleTask {
     std::function<void()> fn;
@@ -90,8 +108,8 @@ headerbar button.titlebutton.close:hover { background: #dc2626; border-color: #e
     border-bottom: 1px solid #222730;
     margin-bottom: 6px;
 }
-.brand-name { font-size: 13px; font-weight: 800; color: #f3f5f8; letter-spacing: 0.3px; }
-.brand-ver { font-size: 9.5px; color: #f59e0b; font-weight: 700; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.brand-name { font-size: 13px; font-weight: 800; color: #f4f4f5; letter-spacing: 0.3px; }
+.brand-ver { font-size: 9.5px; color: #a1a1aa; font-weight: 700; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
 
 button.nav-btn {
     background: transparent;
@@ -99,23 +117,23 @@ button.nav-btn {
     border-left: 2px solid transparent;
     border-radius: 5px;
     padding: 7px 10px;
-    color: #8b95a5;
+    color: #8f949e;
     font-weight: 600;
     font-size: 12px;
     box-shadow: none;
     text-shadow: none;
     transition: all 160ms ease;
 }
-button.nav-btn:hover { background: #181c23; color: #eef2f6; border-color: #262d38; }
+button.nav-btn:hover { background: #181a1f; color: #f4f4f5; border-color: #272b33; }
 button.nav-btn.nav-active {
-    background: #1a1f28;
-    border-color: #2f3746;
-    border-left: 2px solid #f59e0b;
-    color: #fbbf24;
+    background: #1d2026;
+    border-color: #343942;
+    border-left: 2px solid #d4d4d8;
+    color: #f4f4f5;
 }
 
 .sidebar-footer {
-    border-top: 1px solid #222730;
+    border-top: 1px solid #22252b;
     padding: 8px 4px 2px 4px;
 }
 
@@ -123,84 +141,84 @@ button.nav-btn.nav-active {
     font-size: 9.5px;
     font-weight: 700;
     font-family: "JetBrains Mono", "Ubuntu Mono", monospace;
-    color: #fbbf24;
-    background-color: rgba(245, 158, 11, 0.10);
-    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #d4d4d8;
+    background-color: rgba(161, 161, 170, 0.12);
+    border: 1px solid rgba(161, 161, 170, 0.32);
     border-radius: 4px;
     padding: 2px 7px;
 }
 
 .card {
-    background-color: #13161b;
-    border: 1px solid #262c36;
+    background-color: #131519;
+    border: 1px solid #272b33;
     border-radius: 6px;
     padding: 10px 14px;
     transition: border-color 160ms ease;
 }
-.card:hover { border-color: #363f4e; }
+.card:hover { border-color: #3a404a; }
 
-.kpi-card-emerald { border-top: 2px solid #f59e0b; }
-.kpi-card-cyan { border-top: 2px solid #38bdf8; }
-.kpi-card-violet { border-top: 2px solid #22c55e; }
+.kpi-card-emerald { border-top: 2px solid #a1a1aa; }
+.kpi-card-cyan { border-top: 2px solid #71717a; }
+.kpi-card-violet { border-top: 2px solid #d4d4d8; }
 
 .about-hero {
-    background: linear-gradient(135deg, #161a21, #111419);
-    border: 1px solid #2e3543;
-    border-left: 3px solid #f59e0b;
+    background: linear-gradient(135deg, #181b20, #111317);
+    border: 1px solid #30353f;
+    border-left: 3px solid #a1a1aa;
     border-radius: 6px;
     padding: 18px 22px;
 }
 .about-title { font-size: 20px; font-weight: 800; color: #f8fafc; letter-spacing: 0.4px; }
-.about-sub { font-size: 12px; color: #95a0b0; }
+.about-sub { font-size: 12px; color: #9ca3af; }
 
 .chip {
-    background-color: #1b2029;
-    border: 1px solid #2f3745;
+    background-color: #1c1f26;
+    border: 1px solid #323741;
     border-radius: 4px;
     padding: 2px 9px;
     font-size: 10.5px;
     font-weight: 700;
     font-family: "JetBrains Mono", "Ubuntu Mono", monospace;
-    color: #cbd5e1;
+    color: #d4d4d8;
 }
 
-.metric-title { font-size: 9.5px; font-weight: 700; color: #7e8794; letter-spacing: 0.8px; }
-.metric-value { font-size: 21px; font-weight: 800; color: #fbbf24; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
-.metric-value-violet { font-size: 21px; font-weight: 800; color: #4ade80; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
-.metric-value-warn { font-size: 14px; font-weight: 700; color: #f1f5f9; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
-.muted { font-size: 11px; color: #7e8794; }
-.section-title { font-size: 12px; font-weight: 700; color: #d5dce6; letter-spacing: 0.3px; }
-.kv-key { font-size: 11.5px; color: #7e8794; font-weight: 600; }
-.kv-val { font-size: 11.5px; color: #edf1f7; font-weight: 600; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.metric-title { font-size: 9.5px; font-weight: 700; color: #8b919c; letter-spacing: 0.8px; }
+.metric-value { font-size: 21px; font-weight: 800; color: #e4e4e7; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.metric-value-violet { font-size: 21px; font-weight: 800; color: #d4d4d8; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.metric-value-warn { font-size: 14px; font-weight: 700; color: #f4f4f5; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.muted { font-size: 11px; color: #8b919c; }
+.section-title { font-size: 12px; font-weight: 700; color: #e4e4e7; letter-spacing: 0.3px; }
+.kv-key { font-size: 11.5px; color: #8b919c; font-weight: 600; }
+.kv-val { font-size: 11.5px; color: #f4f4f5; font-weight: 600; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
 
 list {
-    background-color: #13161b;
-    border: 1px solid #262c36;
+    background-color: #131519;
+    border: 1px solid #272b33;
     border-radius: 6px;
 }
 list row {
     background-color: transparent;
-    border-bottom: 1px solid #1d222b;
+    border-bottom: 1px solid #1e2127;
     padding: 0;
     transition: background-color 120ms ease;
 }
 list row:last-child { border-bottom: none; }
-list row:hover { background-color: #1a1f27; }
+list row:hover { background-color: #1b1e24; }
 
-.dup-header { background-color: #101318; border-top: 1px solid #262c36; border-bottom: 1px solid #262c36; padding: 4px 12px; }
-.dup-header-label { font-size: 10.5px; font-weight: 700; color: #38bdf8; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.dup-header { background-color: #101215; border-top: 1px solid #272b33; border-bottom: 1px solid #272b33; padding: 4px 12px; }
+.dup-header-label { font-size: 10.5px; font-weight: 700; color: #d4d4d8; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
 
-.cat-name { font-size: 12px; font-weight: 600; color: #eef2f6; }
-.cat-desc { font-size: 10.5px; color: #7e8794; }
-.cat-size { font-size: 12px; font-weight: 700; color: #fbbf24; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
-.cat-count { font-size: 10px; color: #697282; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.cat-name { font-size: 12px; font-weight: 600; color: #f4f4f5; }
+.cat-desc { font-size: 10.5px; color: #8b919c; }
+.cat-size { font-size: 12px; font-weight: 700; color: #e4e4e7; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
+.cat-count { font-size: 10px; color: #71717a; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; }
 
 .cmd-box {
     font-family: "JetBrains Mono", "Ubuntu Mono", monospace;
     font-size: 10.5px;
-    color: #38bdf8;
-    background-color: #0b0d11;
-    border: 1px solid #262c36;
+    color: #d4d4d8;
+    background-color: #0b0c0f;
+    border: 1px solid #272b33;
     border-radius: 4px;
     padding: 4px 8px;
 }
@@ -215,9 +233,9 @@ list row:hover { background-color: #1a1f27; }
     font-weight: 700;
 }
 .badge-keep {
-    background-color: rgba(34, 197, 94, 0.12);
-    color: #4ade80;
-    border: 1px solid rgba(34, 197, 94, 0.35);
+    background-color: rgba(161, 161, 170, 0.14);
+    color: #d4d4d8;
+    border: 1px solid rgba(161, 161, 170, 0.35);
     border-radius: 3px;
     padding: 1px 6px;
     font-size: 9px;
@@ -229,49 +247,49 @@ button {
     padding: 5px 11px;
     font-weight: 600;
     font-size: 11.5px;
-    border: 1px solid #303744;
-    background: #1b2029;
-    color: #dfe4ec;
+    border: 1px solid #323741;
+    background: #1c1f26;
+    color: #e4e4e7;
     box-shadow: none;
     text-shadow: none;
     transition: all 140ms ease;
 }
-button:hover { background: #252b36; border-color: #454f61; }
+button:hover { background: #272b34; border-color: #4b525e; }
 button:disabled { opacity: 0.38; }
 
 button.primary-btn {
-    background: #1d4ed8;
-    border-color: #3b82f6;
+    background: #3f444e;
+    border-color: #6b7280;
     color: #f8fafc;
 }
-button.primary-btn:hover { background: #2563eb; border-color: #60a5fa; }
+button.primary-btn:hover { background: #525866; border-color: #9ca3af; }
 
 button.danger-btn {
-    background: #d97706;
-    border-color: #fbbf24;
+    background: #d4d4d8;
+    border-color: #f4f4f5;
     color: #0c0d10;
     font-weight: 700;
 }
-button.danger-btn:hover { background: #f59e0b; color: #090a0d; }
+button.danger-btn:hover { background: #f4f4f5; color: #09090b; }
 
 button.red-btn { background: #5c1919; border-color: #dc2626; color: #fecaca; }
 button.red-btn:hover { background: #dc2626; color: #ffffff; }
 
-button.ghost-btn { background: transparent; border-color: #2a313e; color: #95a0b0; padding: 3px 9px; font-size: 11px; }
-button.ghost-btn:hover { background: #1c212a; color: #f8fafc; border-color: #3c4556; }
+button.ghost-btn { background: transparent; border-color: #2e323b; color: #9ca3af; padding: 3px 9px; font-size: 11px; }
+button.ghost-btn:hover { background: #1d2026; color: #f4f4f5; border-color: #464c57; }
 
-progressbar trough { background-color: #0a0c0f; border: 1px solid #262c36; border-radius: 3px; min-height: 7px; }
-progressbar progress { background: linear-gradient(90deg, #d97706, #fbbf24); border-radius: 2px; min-height: 7px; transition: all 220ms ease; }
-progressbar.disk-bar progress { background: linear-gradient(90deg, #0284c7, #38bdf8); }
-progressbar.disk-bar-high progress { background: linear-gradient(90deg, #dc2626, #f59e0b); }
-spinner { color: #fbbf24; }
+progressbar trough { background-color: #0a0b0e; border: 1px solid #272b33; border-radius: 3px; min-height: 7px; }
+progressbar progress { background: linear-gradient(90deg, #71717a, #d4d4d8); border-radius: 2px; min-height: 7px; transition: all 220ms ease; }
+progressbar.disk-bar progress { background: linear-gradient(90deg, #52525b, #a1a1aa); }
+progressbar.disk-bar-high progress { background: linear-gradient(90deg, #991b1b, #ef4444); }
+spinner { color: #d4d4d8; }
 
-textview, textview text { background-color: #0a0c0f; color: #9aa6b8; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; font-size: 10.5px; }
-scrolledwindow.log-wrap { border: 1px solid #262c36; border-radius: 5px; background-color: #0a0c0f; }
+textview, textview text { background-color: #0a0b0e; color: #a1a1aa; font-family: "JetBrains Mono", "Ubuntu Mono", monospace; font-size: 10.5px; }
+scrolledwindow.log-wrap { border: 1px solid #272b33; border-radius: 5px; background-color: #0a0b0e; }
 
-checkbutton { color: #d5dce6; font-size: 11.5px; }
-checkbutton check { background-color: #0c0d10; border: 1px solid #3c4556; border-radius: 3px; transition: all 120ms ease; }
-checkbutton check:checked { background-color: #f59e0b; border-color: #fbbf24; color: #0c0d10; }
+checkbutton { color: #d4d4d8; font-size: 11.5px; }
+checkbutton check { background-color: #0c0d10; border: 1px solid #4b525e; border-radius: 3px; transition: all 120ms ease; }
+checkbutton check:checked { background-color: #d4d4d8; border-color: #f4f4f5; color: #0c0d10; }
 )CSS";
 
 const char* kLightCss = R"CSS(
@@ -495,7 +513,7 @@ void MainWindow::switch_page(const std::string& page_name) {
 void MainWindow::toggle_theme() {
     dark_mode_ = !dark_mode_;
     apply_css();
-    gtk_.gtk_button_set_label(theme_btn_, dark_mode_ ? "Giao diện Sáng" : "Giao diện Tối");
+    gtk_.gtk_button_set_label(theme_btn_, dark_mode_ ? tr("Giao diện Sáng", "Light Theme") : tr("Giao diện Tối", "Dark Theme"));
 }
 
 void MainWindow::apply_css() {
@@ -541,6 +559,7 @@ int MainWindow::run(int argc, char** argv) {
     }
 
     gtk_.gtk_init(&argc, &argv);
+    is_vi_ = detect_vietnamese_locale();
     assets_dir_ = resolve_assets_dir();
     categories_ = create_default_categories();
     large_scan_root_ = get_home_dir();
@@ -596,18 +615,18 @@ void MainWindow::build_ui() {
     gtk_.gtk_header_bar_set_show_close_button(header, 1);
     gtk_.gtk_header_bar_set_decoration_layout(header, ":minimize,maximize,close");
     gtk_.gtk_header_bar_set_title(header, "JustOptimize");
-    gtk_.gtk_header_bar_set_subtitle(header, "INDUSTRIAL OPTIMIZER • C++20 / GTK3");
+    gtk_.gtk_header_bar_set_subtitle(header, "LoPhong Corporation • C++20 / GTK3");
 
     global_spinner_ = gtk_.gtk_spinner_new();
     gtk_.gtk_widget_set_margin_end(global_spinner_, 6);
     gtk_.gtk_header_bar_pack_end(header, global_spinner_);
 
-    cancel_btn_ = gtk_.gtk_button_new_with_label("Hủy");
+    cancel_btn_ = gtk_.gtk_button_new_with_label(tr("Hủy", "Cancel"));
     gtk_.add_class(cancel_btn_, "ghost-btn");
     gtk_.connect(cancel_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_cancel_clicked), this);
     gtk_.gtk_header_bar_pack_end(header, cancel_btn_);
 
-    add_folder_btn_ = gtk_.gtk_button_new_with_label("+ Thư mục");
+    add_folder_btn_ = gtk_.gtk_button_new_with_label(tr("+ Thư mục", "+ Folder"));
     gtk_.add_class(add_folder_btn_, "ghost-btn");
     gtk_.connect(add_folder_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_add_folder_clicked), this);
     gtk_.gtk_header_bar_pack_end(header, add_folder_btn_);
@@ -639,29 +658,35 @@ void MainWindow::build_ui() {
     gtk_.gtk_box_pack_start(sidebar, brand, 0, 0, 0);
 
     // Navigation
-    gtk_.gtk_box_pack_start(sidebar, make_nav_button("cleanup", "Dọn dẹp", "broom.svg"), 0, 0, 0);
-    gtk_.gtk_box_pack_start(sidebar, make_nav_button("optimize", "Tối ưu", "zap.svg"), 0, 0, 0);
-    gtk_.gtk_box_pack_start(sidebar, make_nav_button("large", "Tệp lớn", "hard-drive.svg"), 0, 0, 0);
-    gtk_.gtk_box_pack_start(sidebar, make_nav_button("dups", "Trùng lặp", "copy.svg"), 0, 0, 0);
-    gtk_.gtk_box_pack_start(sidebar, make_nav_button("sysinfo", "Hệ thống", "cpu.svg"), 0, 0, 0);
+    gtk_.gtk_box_pack_start(sidebar, make_nav_button("cleanup", tr("Dọn dẹp", "Cleanup"), "broom.svg"), 0, 0, 0);
+    gtk_.gtk_box_pack_start(sidebar, make_nav_button("optimize", tr("Tối ưu", "Optimize"), "zap.svg"), 0, 0, 0);
+    gtk_.gtk_box_pack_start(sidebar, make_nav_button("large", tr("Tệp lớn", "Large Files"), "hard-drive.svg"), 0, 0, 0);
+    gtk_.gtk_box_pack_start(sidebar, make_nav_button("dups", tr("Trùng lặp", "Duplicates"), "copy.svg"), 0, 0, 0);
+    gtk_.gtk_box_pack_start(sidebar, make_nav_button("sysinfo", tr("Hệ thống", "System"), "cpu.svg"), 0, 0, 0);
 
     void* spacer = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 0);
     gtk_.gtk_widget_set_vexpand(spacer, 1);
     gtk_.gtk_box_pack_start(sidebar, spacer, 1, 1, 0);
 
-    theme_btn_ = gtk_.gtk_button_new_with_label("Giao diện Sáng");
+    theme_btn_ = gtk_.gtk_button_new_with_label(tr("Giao diện Sáng", "Light Theme"));
     gtk_.add_class(theme_btn_, "ghost-btn");
     gtk_.connect(theme_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_theme_clicked), this);
     gtk_.gtk_box_pack_start(sidebar, theme_btn_, 0, 0, 3);
 
-    gtk_.gtk_box_pack_start(sidebar, make_nav_button("about", "Giới thiệu", "info.svg"), 0, 0, 2);
+    gtk_.gtk_box_pack_start(sidebar, make_nav_button("about", tr("Giới thiệu", "About"), "info.svg"), 0, 0, 2);
 
-    void* sfooter = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 6);
+    void* sfooter = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 3);
     gtk_.add_class(sfooter, "sidebar-footer");
+    void* pub_lbl = gtk_.gtk_label_new(kPublisher);
+    gtk_.gtk_label_set_xalign(pub_lbl, 0.0f);
+    gtk_.add_class(pub_lbl, "cat-count");
+    void* gpl_row = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 6);
     void* gpl = gtk_.gtk_label_new("GPL-3.0");
     gtk_.add_class(gpl, "gpl-pill");
-    gtk_.gtk_box_pack_start(sfooter, make_svg_image("shield.svg", 14), 0, 0, 0);
-    gtk_.gtk_box_pack_start(sfooter, gpl, 0, 0, 0);
+    gtk_.gtk_box_pack_start(gpl_row, make_svg_image("shield.svg", 13), 0, 0, 0);
+    gtk_.gtk_box_pack_start(gpl_row, gpl, 0, 0, 0);
+    gtk_.gtk_box_pack_start(sfooter, pub_lbl, 0, 0, 0);
+    gtk_.gtk_box_pack_start(sfooter, gpl_row, 0, 0, 0);
     gtk_.gtk_box_pack_start(sidebar, sfooter, 0, 0, 0);
 
     // Animated Stack
@@ -696,7 +721,7 @@ void* MainWindow::build_cleanup_tab() {
     gtk_.add_class(disk_card, "card");
     gtk_.add_class(disk_card, "kpi-card-cyan");
     gtk_.gtk_widget_set_hexpand(disk_card, 1);
-    void* disk_title = gtk_.gtk_label_new("Ổ ĐĨA ($HOME)");
+    void* disk_title = gtk_.gtk_label_new(tr("Ổ ĐĨA ($HOME)", "DISK ($HOME)"));
     gtk_.gtk_label_set_xalign(disk_title, 0.0f);
     gtk_.add_class(disk_title, "metric-title");
     disk_stats_label_ = gtk_.gtk_label_new("Đang đọc...");
@@ -713,7 +738,7 @@ void* MainWindow::build_cleanup_tab() {
     gtk_.add_class(reclaim_card, "card");
     gtk_.add_class(reclaim_card, "kpi-card-emerald");
     gtk_.gtk_widget_set_size_request(reclaim_card, 190, -1);
-    void* reclaim_title = gtk_.gtk_label_new("SẼ GIẢI PHÓNG");
+    void* reclaim_title = gtk_.gtk_label_new(tr("SẼ GIẢI PHÓNG", "RECLAIMABLE"));
     gtk_.gtk_label_set_xalign(reclaim_title, 0.0f);
     gtk_.add_class(reclaim_title, "metric-title");
     reclaim_value_label_ = gtk_.gtk_label_new("0 B");
@@ -731,7 +756,7 @@ void* MainWindow::build_cleanup_tab() {
     gtk_.add_class(health_card, "card");
     gtk_.add_class(health_card, "kpi-card-violet");
     gtk_.gtk_widget_set_size_request(health_card, 165, -1);
-    void* h_title = gtk_.gtk_label_new("SỨC KHỎE MÁY");
+    void* h_title = gtk_.gtk_label_new(tr("SỨC KHỎE MÁY", "HEALTH SCORE"));
     gtk_.gtk_label_set_xalign(h_title, 0.0f);
     gtk_.add_class(h_title, "metric-title");
     health_value_label_ = gtk_.gtk_label_new("—/100");
@@ -747,13 +772,13 @@ void* MainWindow::build_cleanup_tab() {
 
     // Categories
     void* cat_header = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 6);
-    void* cat_title = gtk_.gtk_label_new("Hạng mục dọn dẹp");
+    void* cat_title = gtk_.gtk_label_new(tr("Hạng mục dọn dẹp", "Cleanup Categories"));
     gtk_.add_class(cat_title, "section-title");
     gtk_.gtk_box_pack_start(cat_header, cat_title, 0, 0, 0);
-    deselect_all_btn_ = gtk_.gtk_button_new_with_label("Bỏ chọn");
+    deselect_all_btn_ = gtk_.gtk_button_new_with_label(tr("Bỏ chọn", "None"));
     gtk_.add_class(deselect_all_btn_, "ghost-btn");
     gtk_.connect(deselect_all_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_deselect_all_clicked), this);
-    select_all_btn_ = gtk_.gtk_button_new_with_label("Chọn hết");
+    select_all_btn_ = gtk_.gtk_button_new_with_label(tr("Chọn hết", "All"));
     gtk_.add_class(select_all_btn_, "ghost-btn");
     gtk_.connect(select_all_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_select_all_clicked), this);
     gtk_.gtk_box_pack_end(cat_header, deselect_all_btn_, 0, 0, 0);
@@ -770,7 +795,7 @@ void* MainWindow::build_cleanup_tab() {
     gtk_.gtk_box_pack_start(root, list_scroll, 1, 1, 0);
     rebuild_category_rows();
 
-    status_label_ = gtk_.gtk_label_new("Sẵn sàng.");
+    status_label_ = gtk_.gtk_label_new(tr("Sẵn sàng.", "Ready."));
     gtk_.gtk_label_set_xalign(status_label_, 0.0f);
     gtk_.add_class(status_label_, "muted");
     progress_bar_ = gtk_.gtk_progress_bar_new();
@@ -778,16 +803,16 @@ void* MainWindow::build_cleanup_tab() {
     gtk_.gtk_box_pack_start(root, progress_bar_, 0, 0, 0);
 
     void* action_row = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 8);
-    dry_run_check_ = gtk_.gtk_check_button_new_with_label("Xem trước (Dry Run - không xóa thật)");
+    dry_run_check_ = gtk_.gtk_check_button_new_with_label(tr("Xem trước (Dry Run - không xóa thật)", "Dry Run (preview without deleting)"));
     gtk_.gtk_toggle_button_set_active(dry_run_check_, 1);
     gtk_.gtk_box_pack_start(action_row, dry_run_check_, 0, 0, 0);
 
-    clean_btn_ = gtk_.gtk_button_new_with_label("Dọn dẹp ngay");
+    clean_btn_ = gtk_.gtk_button_new_with_label(tr("Dọn dẹp ngay", "Clean Now"));
     gtk_.add_class(clean_btn_, "danger-btn");
     gtk_.gtk_widget_set_size_request(clean_btn_, 126, 32);
     gtk_.connect(clean_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_clean_clicked), this);
 
-    scan_btn_ = gtk_.gtk_button_new_with_label("Quét lại");
+    scan_btn_ = gtk_.gtk_button_new_with_label(tr("Quét lại", "Rescan"));
     gtk_.add_class(scan_btn_, "primary-btn");
     gtk_.gtk_widget_set_size_request(scan_btn_, 100, 32);
     gtk_.connect(scan_btn_, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_scan_clicked), this);
@@ -797,12 +822,12 @@ void* MainWindow::build_cleanup_tab() {
     gtk_.gtk_box_pack_start(root, action_row, 0, 0, 0);
 
     void* log_header = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_HORIZONTAL, 6);
-    void* log_title = gtk_.gtk_label_new("Nhật ký");
+    void* log_title = gtk_.gtk_label_new(tr("Nhật ký", "Activity Log"));
     gtk_.add_class(log_title, "section-title");
-    void* clear_log_btn = gtk_.gtk_button_new_with_label("Xóa");
+    void* clear_log_btn = gtk_.gtk_button_new_with_label(tr("Xóa", "Clear"));
     gtk_.add_class(clear_log_btn, "ghost-btn");
     gtk_.connect(clear_log_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_clear_log_clicked), this);
-    void* export_btn = gtk_.gtk_button_new_with_label("Xuất .txt");
+    void* export_btn = gtk_.gtk_button_new_with_label(tr("Xuất .txt", "Export .txt"));
     gtk_.add_class(export_btn, "ghost-btn");
     gtk_.connect(export_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_export_log_clicked), this);
     gtk_.gtk_box_pack_start(log_header, log_title, 0, 0, 0);
@@ -845,10 +870,12 @@ void* MainWindow::build_optimize_tab() {
 
     void* qcol = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 1);
     gtk_.gtk_widget_set_hexpand(qcol, 1);
-    void* qtitle = gtk_.gtk_label_new("TỐI ƯU NHANH (KHÔNG CẦN QUYỀN ROOT)");
+    void* qtitle = gtk_.gtk_label_new(tr("TỐI ƯU NHANH (KHÔNG CẦN QUYỀN ROOT)", "QUICK OPTIMIZE (NO ROOT REQUIRED)"));
     gtk_.gtk_label_set_xalign(qtitle, 0.0f);
     gtk_.add_class(qtitle, "metric-title");
-    opt_status_label_ = gtk_.gtk_label_new("Làm mới font cache, dọn tệp .trashinfo lỗi, đóng app ngốn RAM và quản lý khởi động.");
+    opt_status_label_ = gtk_.gtk_label_new(tr(
+        "Làm mới font cache, dọn tệp .trashinfo lỗi, đóng app ngốn RAM và quản lý khởi động.",
+        "Rebuild font cache, fix orphaned .trashinfo, close RAM-heavy apps & manage startup."));
     gtk_.gtk_label_set_xalign(opt_status_label_, 0.0f);
     gtk_.gtk_label_set_ellipsize(opt_status_label_, 3);
     gtk_.add_class(opt_status_label_, "muted");
@@ -856,11 +883,11 @@ void* MainWindow::build_optimize_tab() {
     gtk_.gtk_box_pack_start(qcol, opt_status_label_, 0, 0, 0);
     gtk_.gtk_box_pack_start(quick_card, qcol, 1, 1, 0);
 
-    void* font_btn = gtk_.gtk_button_new_with_label("Làm mới Font");
+    void* font_btn = gtk_.gtk_button_new_with_label(tr("Làm mới Font", "Font Cache"));
     gtk_.connect(font_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_opt_font_clicked), this);
-    void* trash_fix_btn = gtk_.gtk_button_new_with_label("Sửa TrashInfo");
+    void* trash_fix_btn = gtk_.gtk_button_new_with_label(tr("Sửa TrashInfo", "Fix TrashInfo"));
     gtk_.connect(trash_fix_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_opt_trashinfo_clicked), this);
-    void* refresh_btn = gtk_.gtk_button_new_with_label("Làm mới");
+    void* refresh_btn = gtk_.gtk_button_new_with_label(tr("Làm mới", "Refresh"));
     gtk_.add_class(refresh_btn, "primary-btn");
     gtk_.connect(refresh_btn, "clicked", reinterpret_cast<gtkdyn::GCallback>(on_opt_refresh_clicked), this);
     gtk_.gtk_box_pack_start(quick_card, font_btn, 0, 0, 0);
@@ -874,7 +901,7 @@ void* MainWindow::build_optimize_tab() {
 
     // Left: Top RAM processes
     void* proc_col = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 5);
-    void* pt = gtk_.gtk_label_new("Tiến trình tốn RAM nhất (của bạn)");
+    void* pt = gtk_.gtk_label_new(tr("Tiến trình tốn RAM nhất (của bạn)", "Top RAM Processes (Yours)"));
     gtk_.gtk_label_set_xalign(pt, 0.0f);
     gtk_.add_class(pt, "section-title");
     void* pscroll = gtk_.gtk_scrolled_window_new(nullptr, nullptr);
@@ -889,7 +916,7 @@ void* MainWindow::build_optimize_tab() {
 
     // Right: Startup apps
     void* st_col = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 5);
-    void* stt = gtk_.gtk_label_new("Khởi động cùng hệ thống (~/.config/autostart)");
+    void* stt = gtk_.gtk_label_new(tr("Khởi động cùng hệ thống (~/.config/autostart)", "Startup Apps (~/.config/autostart)"));
     gtk_.gtk_label_set_xalign(stt, 0.0f);
     gtk_.add_class(stt, "section-title");
     void* sscroll = gtk_.gtk_scrolled_window_new(nullptr, nullptr);
@@ -907,7 +934,7 @@ void* MainWindow::build_optimize_tab() {
     // Advanced sudo commands card (copy to clipboard only, never bypass sudo)
     void* adv_card = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 6);
     gtk_.add_class(adv_card, "card");
-    void* at = gtk_.gtk_label_new("TỐI ƯU NÂNG CAO (SAO CHÉP LỆNH CHẠY BẰNG SUDO)");
+    void* at = gtk_.gtk_label_new(tr("TỐI ƯU NÂNG CAO (SAO CHÉP LỆNH CHẠY BẰNG SUDO)", "ADVANCED OPTIMIZE (COPY SUDO COMMANDS)"));
     gtk_.gtk_label_set_xalign(at, 0.0f);
     gtk_.add_class(at, "metric-title");
     gtk_.gtk_box_pack_start(adv_card, at, 0, 0, 0);
@@ -933,9 +960,9 @@ void* MainWindow::build_optimize_tab() {
         gtk_.gtk_box_pack_start(adv_card, r, 0, 0, 0);
     };
 
-    add_cmd_row("Xả page cache RAM:", "sudo sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'");
-    add_cmd_row("Dọn log systemd >7d:", "sudo journalctl --vacuum-time=7d");
-    add_cmd_row("Tối ưu SSD (TRIM):", "sudo fstrim -av");
+    add_cmd_row(tr("Xả page cache RAM:", "Drop RAM page cache:"), "sudo sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'");
+    add_cmd_row(tr("Dọn log systemd >7d:", "Vacuum systemd logs:"), "sudo journalctl --vacuum-time=7d");
+    add_cmd_row(tr("Tối ưu SSD (TRIM):", "SSD TRIM:"), "sudo fstrim -av");
 
     gtk_.gtk_box_pack_start(root, adv_card, 0, 0, 0);
     return root;
@@ -1184,7 +1211,9 @@ void* MainWindow::build_about_tab() {
     void* title = gtk_.gtk_label_new("JustOptimize");
     gtk_.gtk_label_set_xalign(title, 0.0f);
     gtk_.add_class(title, "about-title");
-    void* sub = gtk_.gtk_label_new("Công cụ dọn dẹp, tối ưu hiệu năng, tìm tệp lớn, lọc trùng lặp và phân tích ổ đĩa cho Linux.");
+    void* sub = gtk_.gtk_label_new(tr(
+        "Công cụ dọn dẹp, tối ưu hiệu năng, tìm tệp lớn, lọc trùng lặp và phân tích ổ đĩa cho Linux.",
+        "Lightweight cleanup, system optimization, large file & duplicate finder, and disk analyzer for Linux."));
     gtk_.gtk_label_set_xalign(sub, 0.0f);
     gtk_.gtk_label_set_line_wrap(sub, 1);
     gtk_.add_class(sub, "about-sub");
@@ -1196,9 +1225,8 @@ void* MainWindow::build_about_tab() {
         gtk_.gtk_box_pack_start(chips, lbl, 0, 0, 0);
     };
     add_chip("v2.0.0");
-    add_chip("C++20");
-    add_chip("GTK3 Native");
-    add_chip("Dark / Light");
+    add_chip("LoPhong Corporation");
+    add_chip("C++20 / GTK3");
     add_chip("GNU GPL-3.0");
 
     gtk_.gtk_box_pack_start(hero_txt, title, 0, 0, 0);
@@ -1209,7 +1237,7 @@ void* MainWindow::build_about_tab() {
 
     void* feat_card = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 8);
     gtk_.add_class(feat_card, "card");
-    void* feat_title = gtk_.gtk_label_new("TÍNH NĂNG CHÍNH");
+    void* feat_title = gtk_.gtk_label_new(tr("TÍNH NĂNG CHÍNH", "KEY FEATURES"));
     gtk_.gtk_label_set_xalign(feat_title, 0.0f);
     gtk_.add_class(feat_title, "metric-title");
     gtk_.gtk_box_pack_start(feat_card, feat_title, 0, 0, 0);
@@ -1224,21 +1252,25 @@ void* MainWindow::build_about_tab() {
         gtk_.gtk_box_pack_start(feat_card, row, 0, 0, 0);
     };
 
-    add_feature_line("broom.svg", "Dọn dẹp cache, Thùng rác, Flatpak, tệp tạm /tmp và báo cáo lỗi an toàn.");
-    add_feature_line("zap.svg", "Tối ưu RAM (đóng tiến trình nặng), quản lý khởi động, font cache và lệnh sudo.");
-    add_feature_line("hard-drive.svg", "Quét tệp dung lượng lớn, bỏ vào Thùng rác hoặc xóa vĩnh viễn có xác nhận.");
-    add_feature_line("copy.svg", "Lọc tệp trùng lặp chính xác từng byte, tự giữ lại bản đầu tiên.");
-    add_feature_line("shield.svg", "Chuyển đổi Dark/Light trực tiếp, không yêu cầu quyền root, mặc định Dry Run.");
+    add_feature_line("broom.svg", tr("Dọn dẹp cache, Thùng rác, Flatpak, tệp tạm /tmp và báo cáo lỗi an toàn.", "Clean cache, Trash, Flatpak, old /tmp files and user crash reports safely."));
+    add_feature_line("zap.svg", tr("Tối ưu RAM (đóng tiến trình nặng), quản lý khởi động, font cache và lệnh sudo.", "Optimize RAM, manage startup apps, rebuild font cache & copy sudo tips."));
+    add_feature_line("hard-drive.svg", tr("Quét tệp dung lượng lớn, bỏ vào Thùng rác hoặc xóa vĩnh viễn có xác nhận.", "Scan large files, move to Trash or permanently delete with confirmation."));
+    add_feature_line("copy.svg", tr("Lọc tệp trùng lặp chính xác từng byte, tự giữ lại bản đầu tiên.", "Detect byte-exact duplicates and keep the original file automatically."));
+    add_feature_line("shield.svg", tr("Chuyển đổi Dark/Light trực tiếp, đồng bộ ngôn ngữ theo hệ điều hành.", "Live Dark/Light toggle with automatic OS locale synchronization."));
     gtk_.gtk_box_pack_start(root, feat_card, 0, 0, 0);
 
     void* lic_card = gtk_.gtk_box_new(gtkdyn::GTK_ORIENTATION_VERTICAL, 6);
     gtk_.add_class(lic_card, "card");
-    void* lic_title = gtk_.gtk_label_new("GIẤY PHÉP MÃ NGUỒN MỞ — GNU GPL v3.0");
+    void* lic_title = gtk_.gtk_label_new(tr("NHÀ PHÁT HÀNH & GIẤY PHÉP — GNU GPL v3.0", "PUBLISHER & LICENSE — GNU GPL v3.0"));
     gtk_.gtk_label_set_xalign(lic_title, 0.0f);
     gtk_.add_class(lic_title, "metric-title");
-    void* lic_desc = gtk_.gtk_label_new(
+    void* lic_desc = gtk_.gtk_label_new(tr(
+        "Phát hành bởi LoPhong Corporation (lophongcorporation.teamos@gmail.com).\n"
         "Phần mềm tự do theo Giấy phép Công cộng GNU (GPL) phiên bản 3. "
-        "Bạn có quyền sử dụng, nghiên cứu, chia sẻ và sửa đổi mã nguồn theo điều khoản GPL-3.0.");
+        "Ngôn ngữ giao diện tự động đồng bộ theo hệ điều hành.",
+        "Published by LoPhong Corporation (lophongcorporation.teamos@gmail.com).\n"
+        "Free software released under the GNU General Public License (GPL) version 3. "
+        "UI language automatically syncs with your operating system locale."));
     gtk_.gtk_label_set_xalign(lic_desc, 0.0f);
     gtk_.gtk_label_set_line_wrap(lic_desc, 1);
     gtk_.add_class(lic_desc, "about-sub");

@@ -147,6 +147,8 @@ private:
     std::filesystem::path assets_dir_;
     void* css_provider_ = nullptr;
     bool dark_mode_ = true;
+    bool is_vi_ = false;
+    const char* tr(const char* vi, const char* en) const { return is_vi_ ? vi : en; }
 
     std::vector<CleanupCategory> categories_;
     std::vector<CategoryRowWidgets> rows_;
